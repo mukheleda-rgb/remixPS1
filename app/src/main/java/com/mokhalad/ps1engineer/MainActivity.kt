@@ -83,6 +83,9 @@ private fun EngineerApp(exit:()->Unit) {
     var section by remember { mutableStateOf<Section?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
+    val datePrefs=remember{ctx.getSharedPreferences("station_dashboard",0)}
+    var reportDate by remember{mutableStateOf(runCatching{java.time.LocalDate.parse(datePrefs.getString("date",null))}.getOrDefault(java.time.LocalDate.now()))}
+    fun changeDate(value:java.time.LocalDate){reportDate=value;datePrefs.edit().putString("date",value.toString()).apply()}
     val pager=rememberPagerState { 5 }
     val scope=rememberCoroutineScope()
     val history=remember { mutableListOf<Int>() }
@@ -178,8 +181,8 @@ private fun EngineerApp(exit:()->Unit) {
                                             TextButton(onClick={settingsOpen=true}){Text(tr("⚙ الإعدادات","⚙ Settings"))}
                                         }
                                         when(page){
-                                            0 -> StationDashboard(ar,panel,accent,if(transparent)alpha else 1f,grid,{section=it})
-                                            1 -> ReadingOverview(ar,panel,accent,if(transparent)alpha else 1f,{section=it})
+                                            0 -> StationDashboard(ar,panel,accent,if(transparent)alpha else 1f,grid,reportDate,{changeDate(it)},{section=it},{scope.launch{pager.animateScrollToPage(1)}})
+                                            1 -> ReadingOverview(ar,panel,accent,if(transparent)alpha else 1f,reportDate,{changeDate(it)},{section=it})
                                             2 -> StationLinks(ar,listOf(Section("المخططات الفنية","Diagrams","⌘"),Section("الدليل الفني","Technical guide","▣")),accent,panel,if(transparent)alpha else 1f,{section=it})
                                             3 -> StationLinks(ar,listOf(Section("سجل الصمامات","Valves","◇"),Section("المضخات","Pumps","◉"),Section("التوربينات","Turbines","✳"),Section("المنظومات المساندة","Auxiliary systems","⊕")),accent,panel,if(transparent)alpha else 1f,{section=it})
                                             else -> StationLinks(ar,listOf(Section("إدارة المهام","Tasks","✓"),Section("تسليم واستلام المناوبة","Shifts","◷"),Section("التنبيهات","Alerts","!"),Section("السلامة","Safety","△")),accent,panel,if(transparent)alpha else 1f,{section=it})

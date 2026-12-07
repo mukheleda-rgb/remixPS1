@@ -16,8 +16,8 @@ import java.time.LocalDate
 import java.text.NumberFormat
 import java.util.Locale
 
-private data class FlowDay(val received:List<WebFlowMath.Row>,val pumped:List<WebFlowMath.Row>,val balanced:String)
-private fun loadFlow(raw:String?):FlowDay{
+internal data class FlowDay(val received:List<WebFlowMath.Row>,val pumped:List<WebFlowMath.Row>,val balanced:String)
+internal fun loadFlow(raw:String?):FlowDay{
     if(raw==null)return FlowDay(WebFlowMath.empty(),WebFlowMath.empty(),"WQ")
     val o=JSONObject(raw)
     fun rows(key:String):List<WebFlowMath.Row>{
