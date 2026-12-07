@@ -52,7 +52,7 @@ private val palettes = listOf(
     Palette("Arctic", Color(0xFF8DE8E8), Color(0xFF0B171A), Color(0xFF193034), Color(0xFFB6F5F5)),
     Palette("Neon", Color(0xFFB6FF4A), Color(0xFF10140A), Color(0xFF242D16), Color(0xFFE0FF9C))
 )
-private data class Section(val ar:String,val en:String,val symbol:String)
+internal data class Section(val ar:String,val en:String,val symbol:String)
 private val groups = listOf(
     listOf(Section("الخزانات","Tanks","▤"),Section("الاستلام والضخ","Receive & pump","⇄"),Section("القراءات","Readings","≡"),Section("الحسابات","Calculations","∑")),
     listOf(Section("المضخات","Pumps","◉"),Section("التوربينات","Turbines","✳"),Section("الصمامات","Valves","◇"),Section("المنظومات المساندة","Auxiliary systems","⊕")),
@@ -81,6 +81,7 @@ private fun EngineerApp(exit:()->Unit) {
     var target by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf("") }
     var section by remember { mutableStateOf<Section?>(null) }
+    var settingsOpen by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     val pager=rememberPagerState { 5 }
     val scope=rememberCoroutineScope()
@@ -120,6 +121,7 @@ private fun EngineerApp(exit:()->Unit) {
     LaunchedEffect(pager.settledPage){ if(history.lastOrNull()!=pager.settledPage) history.add(pager.settledPage) }
     BackHandler {
         when {
+            settingsOpen->settingsOpen=false
             section!=null->section=null
             history.size>1->{history.removeAt(history.lastIndex);val previous=history.last();scope.launch{pager.animateScrollToPage(previous)}}
             pager.currentPage!=0->scope.launch{pager.animateScrollToPage(0)}
@@ -130,24 +132,24 @@ private fun EngineerApp(exit:()->Unit) {
         MaterialTheme(colorScheme=scheme,typography=typography) {
             Scaffold(containerColor=bg,bottomBar={
                 NavigationBar(containerColor=panel){
-                    listOf(tr("العمليات","Operations"),tr("المعدات","Equipment"),tr("السجلات","Records"),tr("المعرفة","Knowledge"),tr("الإعدادات","Settings")).forEachIndexed { i,label ->
-                        NavigationBarItem(selected=pager.currentPage==i,onClick={section=null;scope.launch{pager.animateScrollToPage(i)}},icon={Text(listOf("⌂","◇","≡","▣","⚙")[i],fontSize=22.sp)},label={Text(label,fontSize=10.sp,maxLines=1)})
+                    listOf(tr("الرئيسية","Home"),tr("القراءات","Readings"),tr("المخططات","Diagrams"),tr("الصمامات","Valves"),tr("المهام","Tasks")).forEachIndexed { i,label ->
+                        NavigationBarItem(selected=pager.currentPage==i,onClick={section=null;settingsOpen=false;scope.launch{pager.animateScrollToPage(i)}},icon={Text(listOf("⌂","▤","⌘","◇","✓")[i],fontSize=22.sp)},label={Text(label,fontSize=10.sp,maxLines=1)})
                     }
                 }
             }) { pad ->
                 Box(Modifier.fillMaxSize().padding(pad)) {
-                    if(section!=null){
+                    if(section!=null && !settingsOpen){
                         Column(Modifier.fillMaxSize().background(bg).padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
                             Button(onClick={section=null}){Text(tr("رجوع","Back"))}
                             Text(if(ar)section!!.ar else section!!.en,style=MaterialTheme.typography.headlineMedium)
                             if (section!!.en == "Tanks") {
                                 TankRegister(ar, panel, if (transparent) alpha else 1f, Modifier.weight(1f).fillMaxWidth())
-                            } else if (section!!.en in listOf("Readings", "Reports", "Shifts", "Tasks")) {
+                            } else if (section!!.en in listOf("Readings", "Reports", "Shifts", "Tasks", "BOC report", "Custom reports", "Branches", "Receive & pump", "Oil received", "Oil pumped", "Valves", "Alerts")) {
                                 LocalRecordsScreen(section!!.en, ar, panel, if (transparent) alpha else 1f, Modifier.weight(1f).fillMaxWidth())
                             } else Text(tr("القسم قيد التطوير. لا توجد بيانات تشغيلية متصلة.","Section under development. No live operational data."))
                         }
                     }else{
-                        HorizontalPager(state=pager,modifier=Modifier.fillMaxSize()) { page ->
+                        HorizontalPager(state=pager,modifier=Modifier.fillMaxSize(), userScrollEnabled=!settingsOpen) { page ->
                             BoxWithConstraints(Modifier.fillMaxSize().background(bg)){
                                 val pageWidth=maxWidth
                                 val file=File(ctx.filesDir,"bg_${if(bgMode==0)page else 5}")
@@ -171,15 +173,19 @@ private fun EngineerApp(exit:()->Unit) {
                                 }
                                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                                     Brand(accent,palette.second,effect,family)
-                                    if(page<4){
-                                        Text(listOf(tr("مركز العمليات","Operations center"),tr("المعدات","Equipment"),tr("السجلات والتقارير","Records & reports"),tr("المعرفة الفنية","Technical knowledge"))[page],style=MaterialTheme.typography.headlineSmall,color=if(bitmap!=null)Color.White else ink)
-                                        val items=groups[page]
-                                        if(grid)items.chunked(2).forEach{row->
-                                            Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
-                                                row.forEach{item->ModuleCard(item,ar,accent,panel,if(transparent)alpha else 1f,Modifier.weight(1f),{section=item})}
-                                            }
-                                        }else items.forEach{item->ModuleCard(item,ar,accent,panel,if(transparent)alpha else 1f,Modifier.fillMaxWidth(),{section=item})}
+                                    if(!settingsOpen){
+                                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End){
+                                            TextButton(onClick={settingsOpen=true}){Text(tr("⚙ الإعدادات","⚙ Settings"))}
+                                        }
+                                        when(page){
+                                            0 -> StationDashboard(ar,panel,accent,if(transparent)alpha else 1f,grid,{section=it})
+                                            1 -> ReadingOverview(ar,panel,accent,if(transparent)alpha else 1f,{section=it})
+                                            2 -> StationLinks(ar,listOf(Section("المخططات الفنية","Diagrams","⌘"),Section("الدليل الفني","Technical guide","▣")),accent,panel,if(transparent)alpha else 1f,{section=it})
+                                            3 -> StationLinks(ar,listOf(Section("سجل الصمامات","Valves","◇"),Section("المضخات","Pumps","◉"),Section("التوربينات","Turbines","✳"),Section("المنظومات المساندة","Auxiliary systems","⊕")),accent,panel,if(transparent)alpha else 1f,{section=it})
+                                            else -> StationLinks(ar,listOf(Section("إدارة المهام","Tasks","✓"),Section("تسليم واستلام المناوبة","Shifts","◷"),Section("التنبيهات","Alerts","!"),Section("السلامة","Safety","△")),accent,panel,if(transparent)alpha else 1f,{section=it})
+                                        }
                                     }else{
+                                        TextButton(onClick={settingsOpen=false}){Text(tr("رجوع","Back"))}
                                         Card(colors=CardDefaults.cardColors(containerColor=panel.copy(alpha=if(transparent)alpha else 1f))){
                                             Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                                                 Text(tr("المظهر واللغة","Appearance & language"),style=MaterialTheme.typography.titleLarge)
@@ -202,7 +208,7 @@ private fun EngineerApp(exit:()->Unit) {
                                             Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                                                 Text(tr("الخلفيات","Backgrounds"),style=MaterialTheme.typography.titleLarge)
                                                 Choices(listOf(tr("لكل تبويب","Per tab"),tr("خلفية تطبيق واحد","Shared"),tr("بانورامية","Panorama")),bgMode){bgMode=it}
-                                                if(bgMode==0)Choices(listOf(tr("العمليات","Operations"),tr("المعدات","Equipment"),tr("السجلات","Records"),tr("المعرفة","Knowledge"),tr("الإعدادات","Settings")),target.coerceIn(0,4)){target=it}
+                                                if(bgMode==0)Choices(listOf(tr("الرئيسية","Home"),tr("القراءات","Readings"),tr("المخططات","Diagrams"),tr("الصمامات","Valves"),tr("المهام","Tasks")),target.coerceIn(0,4)){target=it}
                                                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                                                     Button(onClick={target=if(bgMode==0)target.coerceIn(0,4)else 5;imagePicker.launch(arrayOf("image/*"))}){Text(tr("اختيار صورة","Choose image"))}
                                                     OutlinedButton(onClick={File(ctx.filesDir,"bg_${if(bgMode==0)target.coerceIn(0,4)else 5}").delete();imagesVersion++}){Text(tr("إزالة","Remove"))}
