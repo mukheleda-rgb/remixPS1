@@ -1,75 +1,257 @@
 package com.mokhalad.ps1engineer
 
 import android.os.Bundle
+import android.graphics.BitmapFactory
+import android.graphics.Typeface
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.pager.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.*
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.*
+import kotlinx.coroutines.launch
+import java.io.File
+import kotlin.math.sin
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { EngineerApp() }
+        setContent { EngineerApp { finish() } }
     }
 }
 
-private data class Section(val ar: String, val en: String, val arDescription: String, val enDescription: String)
-private val sections = listOf(
-    Section("القراءات", "Readings", "سجل القراءات الدورية", "Periodic readings"),
-    Section("الخزانات", "Tanks", "سجل المعدات وحالتها", "Equipment register and status"),
-    Section("التقارير", "Reports", "أرشيف التقارير", "Report archive"),
-    Section("المهام", "Tasks", "متابعة المهام والمناوبات", "Tasks and shifts"),
-    Section("الدليل الفني", "Technical guide", "مكتبة مرجعية محلية", "Local reference library"),
-    Section("المساعد الذكي", "AI assistant", "مساعد استشاري", "Advisory assistant")
+private data class Palette(val name: String, val accent: Color, val bg: Color, val panel: Color, val second: Color)
+private val palettes = listOf(
+    Palette("Midnight Mint", Color(0xFF72E0C0), Color(0xFF10131A), Color(0xFF202733), Color(0xFFB6A0FF)),
+    Palette("Ocean Blue", Color(0xFF63B8FF), Color(0xFF081522), Color(0xFF14283A), Color(0xFF8BD8FF)),
+    Palette("Royal Purple", Color(0xFFC3A0FF), Color(0xFF140F20), Color(0xFF261C38), Color(0xFF8D79FF)),
+    Palette("Sunset", Color(0xFFFFA36C), Color(0xFF1C1112), Color(0xFF302020), Color(0xFFFFD08A)),
+    Palette("Emerald", Color(0xFF64D99B), Color(0xFF0C1914), Color(0xFF1A3025), Color(0xFFA2F0C2)),
+    Palette("Rose", Color(0xFFFF8FAE), Color(0xFF1D1018), Color(0xFF321D2A), Color(0xFFFFC1D2)),
+    Palette("Graphite", Color(0xFFE0E0E0), Color(0xFF111111), Color(0xFF252525), Color(0xFFAAAAAA)),
+    Palette("Amber", Color(0xFFFFC45C), Color(0xFF1B160B), Color(0xFF302714), Color(0xFFFFE0A0)),
+    Palette("Arctic", Color(0xFF8DE8E8), Color(0xFF0B171A), Color(0xFF193034), Color(0xFFB6F5F5)),
+    Palette("Neon", Color(0xFFB6FF4A), Color(0xFF10140A), Color(0xFF242D16), Color(0xFFE0FF9C))
+)
+private data class Section(val ar:String,val en:String,val symbol:String)
+private val groups = listOf(
+    listOf(Section("الخزانات","Tanks","▤"),Section("الاستلام والضخ","Receive & pump","⇄"),Section("القراءات","Readings","≡"),Section("الحسابات","Calculations","∑")),
+    listOf(Section("المضخات","Pumps","◉"),Section("التوربينات","Turbines","✳"),Section("الصمامات","Valves","◇"),Section("المنظومات المساندة","Auxiliary systems","⊕")),
+    listOf(Section("التقارير","Reports","▧"),Section("المناوبات","Shifts","◷"),Section("المهام","Tasks","✓"),Section("التنبيهات","Alerts","!")),
+    listOf(Section("الدليل الفني","Technical guide","▣"),Section("المخططات","Diagrams","⌘"),Section("السلامة","Safety","△"),Section("المساعد الذكي","AI assistant","✦"))
 )
 
 @Composable
-private fun EngineerApp() {
-    var arabic by rememberSaveable { mutableStateOf(true) }
-    var dark by rememberSaveable { mutableStateOf(true) }
-    var selected by rememberSaveable { mutableIntStateOf(-1) }
-    val scheme = if (dark) darkColorScheme(primary = Color(0xFF80D8C8), background = Color(0xFF101B24), surface = Color(0xFF192A35)) else lightColorScheme(primary = Color(0xFF006B60))
-    BackHandler(selected >= 0) { selected = -1 }
-    MaterialTheme(colorScheme = scheme) {
-        Scaffold { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("PS1 AI Engineer", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.CenterHorizontally))
-                Text("by MOKHALAD", fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { arabic = !arabic }) { Text(if (arabic) "English" else "العربية") }
-                    OutlinedButton(onClick = { dark = !dark }) { Text(if (arabic) "الثيم" else "Theme") }
+private fun EngineerApp(exit:()->Unit) {
+    val ctx=LocalContext.current
+    val prefs=remember { ctx.getSharedPreferences("mira_appearance",0) }
+    var ar by remember { mutableStateOf(prefs.getBoolean("ar",true)) }
+    fun tr(a:String,e:String)=if(ar)a else e
+    var theme by remember { mutableIntStateOf(prefs.getInt("theme",0).coerceIn(0,9)) }
+    var mode by remember { mutableIntStateOf(prefs.getInt("mode",0)) }
+    var effect by remember { mutableIntStateOf(prefs.getInt("effect",1)) }
+    var font by remember { mutableIntStateOf(prefs.getInt("font",0)) }
+    var grid by remember { mutableStateOf(prefs.getBoolean("grid",true)) }
+    var transparent by remember { mutableStateOf(prefs.getBoolean("transparent",false)) }
+    var alpha by remember { mutableFloatStateOf(prefs.getFloat("alpha",.8f)) }
+    var bgMode by remember { mutableIntStateOf(prefs.getInt("bgMode",0)) }
+    var dim by remember { mutableFloatStateOf(prefs.getFloat("dim",.45f)) }
+    var blur by remember { mutableFloatStateOf(prefs.getFloat("blur",0f)) }
+    var crop by remember { mutableFloatStateOf(prefs.getFloat("crop",.5f)) }
+    var imagesVersion by remember { mutableIntStateOf(0) }
+    var target by remember { mutableIntStateOf(0) }
+    var message by remember { mutableStateOf("") }
+    var section by remember { mutableStateOf<Section?>(null) }
+    var confirm by remember { mutableStateOf(false) }
+    val pager=rememberPagerState { 5 }
+    val scope=rememberCoroutineScope()
+    val history=remember { mutableListOf<Int>() }
+    val palette=palettes[theme]
+    val dark=when(mode){1->false;2->isSystemInDarkTheme();else->true}
+    val bg=if(dark)palette.bg else Color(0xFFF3F5F8)
+    val panel=if(dark)palette.panel else Color.White
+    val ink=if(dark)Color.White else Color(0xFF17202A)
+    val accent=if(dark)palette.accent else palette.accent.copy(red=palette.accent.red*.45f,green=palette.accent.green*.45f,blue=palette.accent.blue*.45f)
+    val scheme=if(dark)darkColorScheme(primary=accent,background=bg,surface=panel,onSurface=ink,onBackground=ink) else lightColorScheme(primary=accent,background=bg,surface=panel,onSurface=ink,onBackground=ink)
+    val imagePicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if(uri!=null) runCatching {
+            ctx.contentResolver.openInputStream(uri)!!.use { input -> File(ctx.filesDir,"bg_$target").outputStream().use { input.copyTo(it) } }
+            imagesVersion++
+        }.onFailure { message=tr("تعذر حفظ الصورة","Unable to save image") }
+    }
+    val fontPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if(uri!=null) runCatching {
+            val temp=File(ctx.filesDir,"font_temp")
+            ctx.contentResolver.openInputStream(uri)!!.use { input -> temp.outputStream().use { input.copyTo(it) } }
+            Typeface.createFromFile(temp)
+            temp.copyTo(File(ctx.filesDir,"custom_font"),overwrite=true);temp.delete()
+            font=5;imagesVersion++
+        }.onFailure { message=tr("خط غير صالح","Invalid font") }
+    }
+    val family=remember(font,imagesVersion) { when(font){
+        1->FontFamily.Serif;2->FontFamily.Monospace;3->FontFamily.Cursive
+        4->FontFamily(Typeface.create("sans-serif-condensed",Typeface.NORMAL))
+        5->runCatching { FontFamily(Typeface.createFromFile(File(ctx.filesDir,"custom_font"))) }.getOrDefault(FontFamily.SansSerif)
+        else->FontFamily.SansSerif
+    } }
+    val typography=Typography().run { copy(displayLarge=displayLarge.copy(fontFamily=family),displayMedium=displayMedium.copy(fontFamily=family),displaySmall=displaySmall.copy(fontFamily=family),headlineLarge=headlineLarge.copy(fontFamily=family),headlineMedium=headlineMedium.copy(fontFamily=family),headlineSmall=headlineSmall.copy(fontFamily=family),titleLarge=titleLarge.copy(fontFamily=family),titleMedium=titleMedium.copy(fontFamily=family),titleSmall=titleSmall.copy(fontFamily=family),bodyLarge=bodyLarge.copy(fontFamily=family),bodyMedium=bodyMedium.copy(fontFamily=family),bodySmall=bodySmall.copy(fontFamily=family),labelLarge=labelLarge.copy(fontFamily=family),labelMedium=labelMedium.copy(fontFamily=family),labelSmall=labelSmall.copy(fontFamily=family)) }
+    LaunchedEffect(ar,theme,mode,effect,font,grid,transparent,alpha,bgMode,dim,blur,crop){
+        prefs.edit().putBoolean("ar",ar).putInt("theme",theme).putInt("mode",mode).putInt("effect",effect).putInt("font",font).putBoolean("grid",grid).putBoolean("transparent",transparent).putFloat("alpha",alpha).putInt("bgMode",bgMode).putFloat("dim",dim).putFloat("blur",blur).putFloat("crop",crop).apply()
+    }
+    LaunchedEffect(pager.settledPage){ if(history.lastOrNull()!=pager.settledPage) history.add(pager.settledPage) }
+    BackHandler {
+        when {
+            section!=null->section=null
+            history.size>1->{history.removeAt(history.lastIndex);val previous=history.last();scope.launch{pager.animateScrollToPage(previous)}}
+            pager.currentPage!=0->scope.launch{pager.animateScrollToPage(0)}
+            else->confirm=true
+        }
+    }
+    CompositionLocalProvider(LocalLayoutDirection provides if(ar)LayoutDirection.Rtl else LayoutDirection.Ltr) {
+        MaterialTheme(colorScheme=scheme,typography=typography) {
+            Scaffold(containerColor=bg,bottomBar={
+                NavigationBar(containerColor=panel){
+                    listOf(tr("العمليات","Operations"),tr("المعدات","Equipment"),tr("السجلات","Records"),tr("المعرفة","Knowledge"),tr("الإعدادات","Settings")).forEachIndexed { i,label ->
+                        NavigationBarItem(selected=pager.currentPage==i,onClick={section=null;scope.launch{pager.animateScrollToPage(i)}},icon={Text(listOf("⌂","◇","≡","▣","⚙")[i],fontSize=22.sp)},label={Text(label,fontSize=10.sp,maxLines=1)})
+                    }
                 }
-                if (selected == -1) {
-                    Text(if (arabic) "مركز العمليات" else "Operations center", style = MaterialTheme.typography.headlineSmall)
-                    Text(if (arabic) "نسخة تأسيسية — لا توجد بيانات تشغيلية متصلة" else "Foundation build — no live operational data")
-                    sections.forEachIndexed { index, section ->
-                        Card(onClick = { selected = index }, modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(16.dp)) {
-                                Text(if (arabic) section.ar else section.en, style = MaterialTheme.typography.titleLarge)
-                                Text(if (arabic) section.arDescription else section.enDescription)
+            }) { pad ->
+                Box(Modifier.fillMaxSize().padding(pad)) {
+                    if(section!=null){
+                        Column(Modifier.fillMaxSize().background(bg).padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
+                            Button(onClick={section=null}){Text(tr("رجوع","Back"))}
+                            Text(if(ar)section!!.ar else section!!.en,style=MaterialTheme.typography.headlineMedium)
+                            Text(tr("القسم قيد التطوير. لا توجد بيانات تشغيلية متصلة.","Section under development. No live operational data."))
+                        }
+                    }else{
+                        HorizontalPager(state=pager,modifier=Modifier.fillMaxSize()) { page ->
+                            BoxWithConstraints(Modifier.fillMaxSize().background(bg)){
+                                val pageWidth=maxWidth
+                                val file=File(ctx.filesDir,"bg_${if(bgMode==0)page else 5}")
+                                val bitmap=remember(file.path,imagesVersion){runCatching{
+                                    if(!file.exists()) null else {
+                                        val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
+                                        BitmapFactory.decodeFile(file.path,bounds)
+                                        var sample=1
+                                        while(maxOf(bounds.outWidth,bounds.outHeight)/sample>4096)sample*=2
+                                        BitmapFactory.decodeFile(file.path,BitmapFactory.Options().apply{inSampleSize=sample})?.asImageBitmap()
+                                    }
+                                }.getOrNull()}
+                                if(bitmap!=null){
+                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr){
+                                        if(bgMode==2){
+                                            val logicalPage=if(ar)4-page else page
+                                            Image(bitmap,null,contentScale=ContentScale.Crop,alignment=BiasAlignment(0f,crop*2f-1f),modifier=Modifier.align(Alignment.Center).requiredWidth(pageWidth*5).fillMaxHeight().offset(x=pageWidth*(2-logicalPage)).blur(blur.dp))
+                                        }else Image(bitmap,null,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxSize().blur(blur.dp))
+                                    }
+                                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=dim)))
+                                }
+                                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+                                    Brand(accent,palette.second,effect,family)
+                                    if(page<4){
+                                        Text(listOf(tr("مركز العمليات","Operations center"),tr("المعدات","Equipment"),tr("السجلات والتقارير","Records & reports"),tr("المعرفة الفنية","Technical knowledge"))[page],style=MaterialTheme.typography.headlineSmall,color=if(bitmap!=null)Color.White else ink)
+                                        val items=groups[page]
+                                        if(grid)items.chunked(2).forEach{row->
+                                            Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                                                row.forEach{item->ModuleCard(item,ar,accent,panel,if(transparent)alpha else 1f,Modifier.weight(1f),{section=item})}
+                                            }
+                                        }else items.forEach{item->ModuleCard(item,ar,accent,panel,if(transparent)alpha else 1f,Modifier.fillMaxWidth(),{section=item})}
+                                    }else{
+                                        Card(colors=CardDefaults.cardColors(containerColor=panel.copy(alpha=if(transparent)alpha else 1f))){
+                                            Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+                                                Text(tr("المظهر واللغة","Appearance & language"),style=MaterialTheme.typography.titleLarge)
+                                                Choices(listOf("العربية","English"),if(ar)0 else 1){ar=it==0}
+                                                Choices(listOf(tr("داكن","Dark"),tr("فاتح","Light"),tr("النظام","System")),mode){mode=it}
+                                                palettes.chunked(2).forEachIndexed{r,items->Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){items.forEachIndexed{c,p->
+                                                    FilterChip(selected=theme==r*2+c,onClick={theme=r*2+c},label={Text(p.name,fontSize=11.sp)},leadingIcon={Box(Modifier.size(12.dp).background(p.accent,RoundedCornerShape(6.dp)))},modifier=Modifier.weight(1f))
+                                                }}}
+                                                Text(tr("الخط","Font"))
+                                                Choices(listOf(tr("افتراضي","Default"),"Serif","Mono","Cursive","Condensed",tr("مخصص","Custom")),font){if(it==5)fontPicker.launch(arrayOf("*/*"))else font=it}
+                                                Text(tr("تأثير الاسم","Title effect"))
+                                                Choices(listOf(tr("بدون","None"),tr("موجات","Waves"),tr("نقاط","Dots"),tr("توهج","Glow")),effect){effect=it}
+                                                Text(tr("طريقة العرض","Display"))
+                                                Choices(listOf(tr("بطاقات","Cards"),tr("قائمة","List")),if(grid)0 else 1){grid=it==0}
+                                                Row(verticalAlignment=Alignment.CenterVertically){Text(tr("شفافية البطاقات","Card transparency"),Modifier.weight(1f));Switch(transparent,{transparent=it})}
+                                                if(transparent)Slider(alpha,{alpha=it},valueRange=.2f..1f)
+                                            }
+                                        }
+                                        Card(colors=CardDefaults.cardColors(containerColor=panel)){
+                                            Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                                                Text(tr("الخلفيات","Backgrounds"),style=MaterialTheme.typography.titleLarge)
+                                                Choices(listOf(tr("لكل تبويب","Per tab"),tr("خلفية تطبيق واحد","Shared"),tr("بانورامية","Panorama")),bgMode){bgMode=it}
+                                                if(bgMode==0)Choices(listOf(tr("العمليات","Operations"),tr("المعدات","Equipment"),tr("السجلات","Records"),tr("المعرفة","Knowledge"),tr("الإعدادات","Settings")),target.coerceIn(0,4)){target=it}
+                                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                                                    Button(onClick={target=if(bgMode==0)target.coerceIn(0,4)else 5;imagePicker.launch(arrayOf("image/*"))}){Text(tr("اختيار صورة","Choose image"))}
+                                                    OutlinedButton(onClick={File(ctx.filesDir,"bg_${if(bgMode==0)target.coerceIn(0,4)else 5}").delete();imagesVersion++}){Text(tr("إزالة","Remove"))}
+                                                }
+                                                Text(tr("التعتيم","Dim")+" "+(dim*100).toInt()+"%");Slider(dim,{dim=it},valueRange=0f..0.9f)
+                                                Text(tr("التمويه","Blur"));Slider(blur,{blur=it},valueRange=0f..24f)
+                                                if(bgMode==2){Text(tr("موضع القص العمودي","Vertical crop"));Slider(crop,{crop=it})}
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
-                } else {
-                    val section = sections[selected]
-                    Button(onClick = { selected = -1 }) { Text(if (arabic) "الرئيسية" else "Home") }
-                    Text(if (arabic) section.ar else section.en, style = MaterialTheme.typography.headlineMedium)
-                    Text(if (arabic) "هذا القسم قيد التطوير؛ لا يعرض بيانات أو توصيات تشغيلية." else "This section is under development; no operational data or recommendations are provided.")
                 }
             }
+            if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text(tr("الخروج من التطبيق","Exit app"))},text={Text(tr("هل تريد الخروج؟","Do you want to exit?"))},confirmButton={TextButton(onClick=exit){Text(tr("خروج","Exit"))}},dismissButton={TextButton(onClick={confirm=false}){Text(tr("إلغاء","Cancel"))}})
+            if(message.isNotEmpty())AlertDialog(onDismissRequest={message=""},text={Text(message)},confirmButton={TextButton(onClick={message=""}){Text("OK")}})
+        }
+    }
+}
+
+@Composable private fun Choices(items:List<String>,selected:Int,onSelect:(Int)->Unit){
+    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        items.forEachIndexed{i,label->FilterChip(selected==i,{onSelect(i)},{Text(label)})}
+    }
+}
+
+@Composable private fun ModuleCard(item:Section,ar:Boolean,accent:Color,panel:Color,alpha:Float,modifier:Modifier,onClick:()->Unit){
+    Card(onClick=onClick,modifier=modifier,shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=panel.copy(alpha=alpha))){
+        Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text(item.symbol,color=accent,fontSize=30.sp)
+            Text(if(ar)item.ar else item.en,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
+            Text(if(ar)"قيد التطوير" else "In development",style=MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable private fun Brand(accent:Color,second:Color,effect:Int,family:FontFamily){
+    val transition=rememberInfiniteTransition(label="brand")
+    val phase by transition.animateFloat(0f,6.28318f,infiniteRepeatable(tween(5000,easing=LinearEasing)),label="phase")
+    Box(Modifier.fillMaxWidth().height(118.dp),contentAlignment=Alignment.Center){
+        if(effect!=0)Canvas(Modifier.fillMaxSize()){
+            if(effect==1)for(j in 0..2){
+                val path=Path()
+                for(x in 0..100){val px=size.width*x/100f;val y=size.height*(.4f+j*.12f)+sin(x*.08f+phase+j)*size.height*.12f;if(x==0)path.moveTo(px,y)else path.lineTo(px,y)}
+                drawPath(path,accent.copy(alpha=.14f),style=androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+            }else if(effect==2)for(i in 0..28){val x=size.width*((i*37%101)/100f);val y=size.height*((i*23%97)/100f);drawCircle(accent.copy(alpha=(.12f+.1f*sin(phase+i)).coerceIn(0f,1f)),(2+i%4).dp.toPx(),Offset(x,y))}
+            else drawCircle(Brush.radialGradient(listOf(accent.copy(alpha=.18f+.08f*sin(phase)),Color.Transparent),center=size.center,radius=size.width*.45f),radius=size.width*.45f,center=size.center)
+        }
+        Column(horizontalAlignment=Alignment.CenterHorizontally){
+            Text("PS1 AI Engineer",style=MaterialTheme.typography.headlineLarge.copy(fontFamily=family,fontWeight=FontWeight.Black,brush=Brush.horizontalGradient(listOf(accent,second))),textAlign=TextAlign.Center)
+            Text("by MOKHALAD",color=accent,fontSize=10.sp,letterSpacing=2.5.sp)
         }
     }
 }
