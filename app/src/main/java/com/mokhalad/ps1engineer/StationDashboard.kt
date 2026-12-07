@@ -146,7 +146,7 @@ internal fun ReadingOverview(ar:Boolean,panel:Color,accent:Color,alpha:Float,dat
     Text(tr("جداول القراءات التشغيلية","Operational readings"),style=MaterialTheme.typography.titleLarge)
     val ctx=LocalContext.current
     var tankVersion by remember{mutableIntStateOf(0)}
-    OutlinedButton(onClick={DatePickerDialog(ctx,{_,y,m,d->date=LocalDate.of(y,m+1,d);prefs.edit().putString("date",date.toString()).apply()},date.year,date.monthValue-1,date.dayOfMonth).show()}){Text(date.toString())}
+    OutlinedButton(onClick={DatePickerDialog(ctx,{_,y,m,d->changeDate(LocalDate.of(y,m+1,d))},date.year,date.monthValue-1,date.dayOfMonth).show()}){Text(date.toString())}
     key(date){WebTankTable(ar,panel,accent,alpha,date){tankVersion++};WebFlowTables(ar,panel,accent,alpha,date,tankVersion)}
     StationLinks(ar,listOf(Section("الحسابات","Calculations","∑"),Section("ملاحظات القراءات","Readings","≡")),accent,panel,alpha,open)
 }
