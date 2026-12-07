@@ -247,7 +247,7 @@ private fun EngineerApp(exit:()->Unit) {
                 for(x in 0..100){val px=size.width*x/100f;val y=size.height*(.4f+j*.12f)+sin(x*.08f+phase+j)*size.height*.12f;if(x==0)path.moveTo(px,y)else path.lineTo(px,y)}
                 drawPath(path,accent.copy(alpha=.14f),style=androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
             }else if(effect==2)for(i in 0..28){val x=size.width*((i*37%101)/100f);val y=size.height*((i*23%97)/100f);drawCircle(accent.copy(alpha=(.12f+.1f*sin(phase+i)).coerceIn(0f,1f)),(2+i%4).dp.toPx(),Offset(x,y))}
-            else drawCircle(Brush.radialGradient(listOf(accent.copy(alpha=.18f+.08f*sin(phase)),Color.Transparent),center=size.center,radius=size.width*.45f),radius=size.width*.45f,center=size.center)
+            else drawCircle(Brush.radialGradient(listOf(accent.copy(alpha=.18f+.08f*sin(phase)),Color.Transparent),center=Offset(size.width / 2f, size.height / 2f),radius=size.width*.45f),radius=size.width*.45f,center=Offset(size.width / 2f, size.height / 2f))
         }
         Column(horizontalAlignment=Alignment.CenterHorizontally){
             Text("PS1 AI Engineer",style=MaterialTheme.typography.headlineLarge.copy(fontFamily=family,fontWeight=FontWeight.Black,brush=Brush.horizontalGradient(listOf(accent,second))),textAlign=TextAlign.Center)
