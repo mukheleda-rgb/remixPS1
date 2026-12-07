@@ -140,7 +140,9 @@ private fun EngineerApp(exit:()->Unit) {
                         Column(Modifier.fillMaxSize().background(bg).padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
                             Button(onClick={section=null}){Text(tr("رجوع","Back"))}
                             Text(if(ar)section!!.ar else section!!.en,style=MaterialTheme.typography.headlineMedium)
-                            Text(tr("القسم قيد التطوير. لا توجد بيانات تشغيلية متصلة.","Section under development. No live operational data."))
+                            if (section!!.en in listOf("Readings", "Reports", "Shifts", "Tasks")) {
+                                LocalRecordsScreen(section!!.en, ar, panel, if (transparent) alpha else 1f, Modifier.weight(1f).fillMaxWidth())
+                            } else Text(tr("القسم قيد التطوير. لا توجد بيانات تشغيلية متصلة.","Section under development. No live operational data."))
                         }
                     }else{
                         HorizontalPager(state=pager,modifier=Modifier.fillMaxSize()) { page ->
@@ -232,7 +234,7 @@ private fun EngineerApp(exit:()->Unit) {
         Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(item.symbol,color=accent,fontSize=30.sp)
             Text(if(ar)item.ar else item.en,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
-            Text(if(ar)"قيد التطوير" else "In development",style=MaterialTheme.typography.labelSmall)
+            Text(if(item.en in listOf("Readings","Reports","Shifts","Tasks")) (if(ar)"سجل محلي" else "Local records") else (if(ar)"قيد التطوير" else "In development"),style=MaterialTheme.typography.labelSmall)
         }
     }
 }
