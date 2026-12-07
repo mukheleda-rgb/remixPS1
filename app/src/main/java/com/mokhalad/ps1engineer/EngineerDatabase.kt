@@ -2,6 +2,8 @@ package com.mokhalad.ps1engineer
 
 import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "local_records")
@@ -24,13 +26,22 @@ interface RecordDao {
     @Delete suspend fun delete(record: LocalRecord)
 }
 
-@Database(entities = [LocalRecord::class], version = 1, exportSchema = false)
+@Database(entities = [LocalRecord::class, TankRecord::class, TankReading::class], version = 2, exportSchema = false)
 abstract class EngineerDatabase : RoomDatabase() {
     abstract fun records(): RecordDao
+    abstract fun tanks(): TankDao
     companion object {
+        private val migration1to2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS tanks (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, code TEXT NOT NULL, status TEXT NOT NULL, notes TEXT NOT NULL)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_tanks_code ON tanks(code)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS tank_readings (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, tankId INTEGER NOT NULL, levelCm REAL NOT NULL, recordedAt INTEGER NOT NULL, notes TEXT NOT NULL, FOREIGN KEY(tankId) REFERENCES tanks(id) ON UPDATE NO ACTION ON DELETE RESTRICT)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_tank_readings_tankId ON tank_readings(tankId)")
+            }
+        }
         @Volatile private var instance: EngineerDatabase? = null
         fun get(context: Context): EngineerDatabase = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext, EngineerDatabase::class.java, "ps1_local.db").build().also { instance = it }
+            instance ?: Room.databaseBuilder(context.applicationContext, EngineerDatabase::class.java, "ps1_local.db").addMigrations(migration1to2).build().also { instance = it }
         }
     }
 }
