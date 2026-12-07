@@ -126,7 +126,9 @@ internal fun StationDashboard(ar:Boolean,panel:Color,accent:Color,alpha:Float,gr
             }
         }
     }
-    StationLinks(ar,listOf(Section("جدول التفرعات","Branches","⇄"),Section("تسليم واستلام المناوبة","Shifts","◷"),Section("التقارير","Reports","▧"),Section("تقرير BOC","BOC report","▧"),Section("التقارير المخصصة","Custom reports","▧"),Section("المساعد الذكي","AI assistant","✦")),accent,panel,alpha,open)
+    val branchAuto=remember(date,revision){runCatching{BranchMath.auto(decodeTable(tankPrefs.getString(date.toString(),null)),loadFlow(flowPrefs.getString(date.toString(),null)))}.getOrNull()}
+    key(date){BranchTable(ar,panel,accent,alpha,date,branchAuto)}
+    StationLinks(ar,listOf(Section("تسليم واستلام المناوبة","Shifts","◷"),Section("التقارير","Reports","▧"),Section("تقرير BOC","BOC report","▧"),Section("التقارير المخصصة","Custom reports","▧"),Section("المساعد الذكي","AI assistant","✦")),accent,panel,alpha,open)
 }
 @Composable
 internal fun StationLinks(ar:Boolean,items:List<Section>,accent:Color,panel:Color,alpha:Float,open:(Section)->Unit){
