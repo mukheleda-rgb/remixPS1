@@ -101,8 +101,8 @@ internal fun StationLinks(ar:Boolean,items:List<Section>,accent:Color,panel:Colo
 internal fun ReadingOverview(ar:Boolean,panel:Color,accent:Color,alpha:Float,open:(Section)->Unit){
     fun tr(a:String,e:String)=if(ar)a else e
     Text(tr("جداول القراءات التشغيلية","Operational readings"),style=MaterialTheme.typography.titleLarge)
-    Text(tr("معاينة هيكل الجدول — لا توجد قراءات مرتبطة بالتاريخ بعد","Table layout preview — no date-linked readings yet"),style=MaterialTheme.typography.bodySmall)
-    listOf(Triple(tr("قراءات الخزانات","Tank readings"),"Tanks",tr("المستوى (سم)","Level (cm)")),Triple(tr("النفط المستلم","Oil received"),"Oil received","2HR / ACC"),Triple(tr("النفط المضخوخ","Oil pumped"),"Oil pumped","2HR / ACC")).forEach{(title,key,unit)->
+    WebTankTable(ar,panel,accent,alpha)
+    listOf(Triple(tr("النفط المستلم","Oil received"),"Oil received","2HR / ACC"),Triple(tr("النفط المضخوخ","Oil pumped"),"Oil pumped","2HR / ACC")).forEach{(title,key,unit)->
         Card(colors=CardDefaults.cardColors(containerColor=panel.copy(alpha=alpha)),modifier=Modifier.fillMaxWidth()){
             Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                 Text(title,style=MaterialTheme.typography.titleMedium)
