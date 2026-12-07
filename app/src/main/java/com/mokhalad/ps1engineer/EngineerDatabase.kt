@@ -26,10 +26,11 @@ interface RecordDao {
     @Delete suspend fun delete(record: LocalRecord)
 }
 
-@Database(entities = [LocalRecord::class, TankRecord::class, TankReading::class], version = 2, exportSchema = false)
+@Database(entities = [LocalRecord::class, TankRecord::class, TankReading::class, ReportSnapshot::class], version = 3, exportSchema = false)
 abstract class EngineerDatabase : RoomDatabase() {
     abstract fun records(): RecordDao
     abstract fun tanks(): TankDao
+    abstract fun reports(): ReportSnapshotDao
     companion object {
         private val migration1to2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -39,9 +40,14 @@ abstract class EngineerDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_tank_readings_tankId ON tank_readings(tankId)")
             }
         }
+        private val migration2to3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS report_snapshots (id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL, reportDate TEXT NOT NULL, createdAt INTEGER NOT NULL, tanksJson TEXT, flowsJson TEXT, branchesJson TEXT)")
+            }
+        }
         @Volatile private var instance: EngineerDatabase? = null
         fun get(context: Context): EngineerDatabase = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext, EngineerDatabase::class.java, "ps1_local.db").addMigrations(migration1to2).build().also { instance = it }
+            instance ?: Room.databaseBuilder(context.applicationContext, EngineerDatabase::class.java, "ps1_local.db").addMigrations(migration1to2,migration2to3).build().also { instance = it }
         }
     }
 }
