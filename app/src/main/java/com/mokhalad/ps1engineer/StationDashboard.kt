@@ -101,22 +101,11 @@ internal fun StationLinks(ar:Boolean,items:List<Section>,accent:Color,panel:Colo
 internal fun ReadingOverview(ar:Boolean,panel:Color,accent:Color,alpha:Float,open:(Section)->Unit){
     fun tr(a:String,e:String)=if(ar)a else e
     Text(tr("جداول القراءات التشغيلية","Operational readings"),style=MaterialTheme.typography.titleLarge)
-    WebTankTable(ar,panel,accent,alpha)
-    listOf(Triple(tr("النفط المستلم","Oil received"),"Oil received","2HR / ACC"),Triple(tr("النفط المضخوخ","Oil pumped"),"Oil pumped","2HR / ACC")).forEach{(title,key,unit)->
-        Card(colors=CardDefaults.cardColors(containerColor=panel.copy(alpha=alpha)),modifier=Modifier.fillMaxWidth()){
-            Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-                Text(title,style=MaterialTheme.typography.titleMedium)
-                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(tr("الوقت","Time"),color=accent);Text(unit,color=accent)}
-                (0..12).forEach{h->
-                    HorizontalDivider(color=accent.copy(alpha=.15f))
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-                        Text((h*2).toString().padStart(2,'0')+":00",style=MaterialTheme.typography.bodySmall)
-                        Text("—",style=MaterialTheme.typography.bodySmall)
-                    }
-                }
-                TextButton(onClick={open(Section(title,key,"▤"))}){Text(tr("فتح السجل المحلي","Open local register"))}
-            }
-        }
-    }
+    val ctx=LocalContext.current
+    val prefs=remember{ctx.getSharedPreferences("station_dashboard",0)}
+    var date by remember{mutableStateOf(runCatching{LocalDate.parse(prefs.getString("date",null))}.getOrDefault(LocalDate.now()))}
+    var tankVersion by remember{mutableIntStateOf(0)}
+    OutlinedButton(onClick={DatePickerDialog(ctx,{_,y,m,d->date=LocalDate.of(y,m+1,d);prefs.edit().putString("date",date.toString()).apply()},date.year,date.monthValue-1,date.dayOfMonth).show()}){Text(date.toString())}
+    key(date){WebTankTable(ar,panel,accent,alpha,date){tankVersion++};WebFlowTables(ar,panel,accent,alpha,date,tankVersion)}
     StationLinks(ar,listOf(Section("الحسابات","Calculations","∑"),Section("ملاحظات القراءات","Readings","≡")),accent,panel,alpha,open)
 }
