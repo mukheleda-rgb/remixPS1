@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.yield
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -143,13 +145,20 @@ internal fun StationLinks(ar:Boolean,items:List<Section>,accent:Color,panel:Colo
     }
 }
 @Composable
-internal fun ReadingOverview(ar:Boolean,panel:Color,accent:Color,alpha:Float,date:LocalDate,changeDate:(LocalDate)->Unit,open:(Section)->Unit){
+internal fun ReadingOverview(ar:Boolean,panel:Color,accent:Color,alpha:Float,date:LocalDate,changeDate:(LocalDate)->Unit,open:(Section)->Unit,active:Boolean=true){
     fun tr(a:String,e:String)=if(ar)a else e
     Text(tr("جداول القراءات التشغيلية","Operational readings"),style=MaterialTheme.typography.titleLarge)
     val ctx=LocalContext.current
     var tankVersion by remember{mutableIntStateOf(0)}
+    var stage by remember(date){mutableIntStateOf(0)}
+    LaunchedEffect(active,date){if(active){if(stage<1){withFrameNanos{};stage=1};if(stage<2){withFrameNanos{};stage=2}}}
     OutlinedButton(onClick={DatePickerDialog(ctx,{_,y,m,d->changeDate(LocalDate.of(y,m+1,d))},date.year,date.monthValue-1,date.dayOfMonth).show()}){Text(date.toString())}
     OutlinedButton(onClick={open(Section("الإدخال الذكي من الصور","Smart entry","▣"))}){Text(tr("الإدخال الذكي من الصور","Smart entry from images"))}
-    key(date){WebTankTable(ar,panel,accent,alpha,date){tankVersion++};WebFlowTables(ar,panel,accent,alpha,date,tankVersion)}
+    key(date){
+        if(stage>=1)WebTankTable(ar,panel,accent,alpha,date){tankVersion++}
+        else Text(tr("قراءات الخزانات","Tank readings"),style=MaterialTheme.typography.titleMedium)
+        if(stage>=2)WebFlowTables(ar,panel,accent,alpha,date,tankVersion)
+        else Text(tr("الاستلام والضخ","Receive & pump"),style=MaterialTheme.typography.titleMedium)
+    }
     StationLinks(ar,listOf(Section("الحسابات","Calculations","∑"),Section("ملاحظات القراءات","Readings","≡")),accent,panel,alpha,open)
 }

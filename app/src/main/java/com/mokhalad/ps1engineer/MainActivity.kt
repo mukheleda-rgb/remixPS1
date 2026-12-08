@@ -28,6 +28,10 @@ import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import java.io.File
 import kotlin.math.sin
 
@@ -88,6 +92,7 @@ private fun EngineerApp(exit:()->Unit) {
     var reportDate by remember{mutableStateOf(runCatching{java.time.LocalDate.parse(datePrefs.getString("date",null))}.getOrDefault(java.time.LocalDate.now()))}
     fun changeDate(value:java.time.LocalDate){reportDate=value;datePrefs.edit().putString("date",value.toString()).apply()}
     val pager=rememberPagerState { 5 }
+    val pageStates=rememberSaveableStateHolder()
     val scope=rememberCoroutineScope()
     val history=remember { mutableListOf<Int>() }
     val palette=palettes[theme]
@@ -167,11 +172,12 @@ private fun EngineerApp(exit:()->Unit) {
                             } else Text(tr("القسم قيد التطوير. لا توجد بيانات تشغيلية متصلة.","Section under development. No live operational data."))
                         }
                     }else{
-                        HorizontalPager(state=pager,modifier=Modifier.fillMaxSize(), userScrollEnabled=!settingsOpen) { page ->
+                        HorizontalPager(state=pager,modifier=Modifier.fillMaxSize(), userScrollEnabled=!settingsOpen, beyondViewportPageCount=1) { page ->
                             BoxWithConstraints(Modifier.fillMaxSize().background(bg)){
                                 val pageWidth=maxWidth
                                 val file=File(ctx.filesDir,"bg_${if(bgMode==0)page else 5}")
-                                val bitmap=remember(file.path,imagesVersion){runCatching{
+                                val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null,file.path,imagesVersion){
+                                    value=withContext(Dispatchers.IO){runCatching{
                                     if(!file.exists()) null else {
                                         val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
                                         BitmapFactory.decodeFile(file.path,bounds)
@@ -180,15 +186,18 @@ private fun EngineerApp(exit:()->Unit) {
                                         BitmapFactory.decodeFile(file.path,BitmapFactory.Options().apply{inSampleSize=sample})?.asImageBitmap()
                                     }
                                 }.getOrNull()}
-                                if(bitmap!=null){
+                                }
+                                val pageBitmap=bitmap
+                                if(pageBitmap!=null){
                                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr){
                                         if(bgMode==2){
                                             val logicalPage=if(ar)4-page else page
-                                            Image(bitmap,null,contentScale=ContentScale.Crop,alignment=BiasAlignment(0f,crop*2f-1f),modifier=Modifier.align(Alignment.Center).requiredWidth(pageWidth*5).fillMaxHeight().offset(x=pageWidth*(2-logicalPage)).blur(blur.dp))
-                                        }else Image(bitmap,null,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxSize().blur(blur.dp))
+                                            Image(pageBitmap,null,contentScale=ContentScale.Crop,alignment=BiasAlignment(0f,crop*2f-1f),modifier=Modifier.align(Alignment.Center).requiredWidth(pageWidth*5).fillMaxHeight().offset(x=pageWidth*(2-logicalPage)).blur(blur.dp))
+                                        }else Image(pageBitmap,null,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxSize().blur(blur.dp))
                                     }
                                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=dim)))
                                 }
+                                pageStates.SaveableStateProvider(page){
                                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                                     Brand(accent,palette.second,effect,family)
                                     if(!settingsOpen){
@@ -197,7 +206,7 @@ private fun EngineerApp(exit:()->Unit) {
                                         }
                                         when(page){
                                             0 -> StationDashboard(ar,panel,accent,if(transparent)alpha else 1f,grid,reportDate,{changeDate(it)},{section=it},{scope.launch{pager.animateScrollToPage(1)}})
-                                            1 -> ReadingOverview(ar,panel,accent,if(transparent)alpha else 1f,reportDate,{changeDate(it)},{section=it})
+                                            1 -> ReadingOverview(ar,panel,accent,if(transparent)alpha else 1f,reportDate,{changeDate(it)},{section=it},pager.settledPage==1&&!pager.isScrollInProgress)
                                             2 -> StationLinks(ar,listOf(Section("المخططات الفنية","Diagrams","⌘"),Section("الدليل الفني","Technical guide","▣")),accent,panel,if(transparent)alpha else 1f,{section=it})
                                             3 -> StationLinks(ar,listOf(Section("سجل الصمامات","Valves","◇"),Section("المضخات","Pumps","◉"),Section("التوربينات","Turbines","✳"),Section("المنظومات المساندة","Auxiliary systems","⊕")),accent,panel,if(transparent)alpha else 1f,{section=it})
                                             else -> StationLinks(ar,listOf(Section("إدارة المهام","Tasks","✓"),Section("تسليم واستلام المناوبة","Shifts","◷"),Section("التنبيهات","Alerts","!"),Section("السلامة","Safety","△")),accent,panel,if(transparent)alpha else 1f,{section=it})
@@ -237,6 +246,7 @@ private fun EngineerApp(exit:()->Unit) {
                                             }
                                         }
                                     }
+                                }
                                 }
                             }
                         }

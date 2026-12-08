@@ -39,10 +39,10 @@ internal fun WebFlowTables(ar:Boolean,panel:Color,accent:Color,alpha:Float,date:
     var error by remember{mutableStateOf("")}
     var day by remember(date){mutableStateOf(runCatching{loadFlow(prefs.getString(date.toString(),null))}.getOrElse{error=tr("تعذر فتح السجل","Unable to open register");loadFlow(null)})}
     val tank=remember(date,tankVersion){runCatching{decodeTable(tanks.getString(date.toString(),null))}.getOrElse{decodeTable(null)}}
-    fun save(next:FlowDay){if(prefs.edit().putString(date.toString(),encodeFlow(next)).commit())day=next else error=tr("تعذر حفظ البيانات","Unable to save data")}
-    val overrides=if(day.balanced in WebFlowMath.receive)mapOf(day.balanced to WebFlowMath.balance(day.balanced,day.received,day.pumped,tank)) else emptyMap()
-    val receive=WebFlowMath.compute(day.received,WebFlowMath.receive,overrides)
-    val pump=WebFlowMath.compute(day.pumped,WebFlowMath.pump)
+    fun save(next:FlowDay){runCatching{prefs.edit().putString(date.toString(),encodeFlow(next)).apply();day=next}.onFailure{error=tr("تعذر تحديث البيانات","Unable to update data")}}
+    val overrides=remember(day,tank){if(day.balanced in WebFlowMath.receive)mapOf(day.balanced to WebFlowMath.balance(day.balanced,day.received,day.pumped,tank)) else emptyMap()}
+    val receive=remember(day.received,overrides){WebFlowMath.compute(day.received,WebFlowMath.receive,overrides)}
+    val pump=remember(day.pumped){WebFlowMath.compute(day.pumped,WebFlowMath.pump)}
     Text(tr("النفط المستلم","Oil received"),style=MaterialTheme.typography.titleLarge)
     Text(tr("محطة الموازنة — حساب نسخة الويب غير معتمد تشغيلياً","Balancing station — legacy formula, not operationally validated"),style=MaterialTheme.typography.bodySmall)
     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){

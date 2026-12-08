@@ -46,7 +46,7 @@ internal fun WebTankTable(ar:Boolean,panel:Color,accent:Color,alpha:Float,date:L
     val prefs=remember{ctx.getSharedPreferences("daily_web_tanks",0)}
     var error by remember{mutableStateOf("")}
     var table by remember(date){mutableStateOf(runCatching{decodeTable(prefs.getString(date.toString(),null))}.getOrElse{error=tr("تعذر قراءة السجل المحفوظ","Saved table could not be read");emptyTable()})}
-    fun save(next:DailyTable){if(prefs.edit().putString(date.toString(),encodeTable(next)).commit()){table=next;onChanged()} else error=tr("تعذر حفظ الجدول","Unable to save table")}
+    fun save(next:DailyTable){runCatching{prefs.edit().putString(date.toString(),encodeTable(next)).apply();table=next;onChanged()}.onFailure{error=tr("تعذر تحديث الجدول","Unable to update table")}}
     var filter by remember{mutableStateOf("")}
     var addTank by remember{mutableStateOf(false)}
     var tankName by remember{mutableStateOf("")}
