@@ -50,7 +50,10 @@ internal fun LocalRecordsScreen(category: String, ar: Boolean, panel: Color, alp
         OutlinedTextField(value = search, onValueChange = { search = it }, label = { Text(tr("بحث","Search")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Button(onClick = { edit(LocalRecord(category = category, title = "", notes = "")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(tr("إضافة سجل","Add record")) }
         if (category == "Tasks") FilterChip(selected = pendingOnly, onClick = { pendingOnly = !pendingOnly }, label = { Text(tr("غير المكتملة فقط","Pending only")) })
-        val filtered = records.filter { (!pendingOnly || !it.completed) && (it.title.contains(search,true) || it.notes.contains(search,true) || it.workDate.contains(search,true)) }.let { list -> if (category == "Tasks") list.sortedWith(compareBy<LocalRecord> { it.completed }.thenByDescending { it.priority }) else list }
+        val filtered = remember(records, pendingOnly, search, category) {
+            records.filter { (!pendingOnly || !it.completed) && (it.title.contains(search,true) || it.notes.contains(search,true) || it.workDate.contains(search,true)) }
+                .let { list -> if (category == "Tasks") list.sortedWith(compareBy<LocalRecord> { it.completed }.thenByDescending { it.priority }) else list }
+        }
         Text(tr("عدد السجلات: ","Records: ") + records.size, style = MaterialTheme.typography.labelMedium)
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (filtered.isEmpty()) item { Text(tr("لا توجد سجلات مطابقة","No matching records")) }
@@ -61,7 +64,8 @@ internal fun LocalRecordsScreen(category: String, ar: Boolean, panel: Color, alp
                         if (record.notes.isNotBlank()) Text(record.notes)
                         if (scheduled && record.workDate.isNotBlank()) Text(record.workDate)
                         if (category == "Tasks") Text(tr("الأولوية: ","Priority: ") + priorityLabel(record.priority))
-                        Text(DateFormat.getDateTimeInstance().format(Date(record.updatedAt)), style = MaterialTheme.typography.labelSmall)
+                        val updatedLabel = remember(record.updatedAt, ar) { DateFormat.getDateTimeInstance().format(Date(record.updatedAt)) }
+                        Text(updatedLabel, style = MaterialTheme.typography.labelSmall)
                         if (category == "Tasks") Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(record.completed, { done -> perform { dao.update(record.copy(completed = done, updatedAt = System.currentTimeMillis())) } }, enabled = !busy)
                             Text(if (record.completed) tr("مكتملة","Completed") else tr("غير مكتملة","Pending"))
