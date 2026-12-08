@@ -153,6 +153,8 @@ private fun EngineerApp(exit:()->Unit) {
                             Text(if(ar)section!!.ar else section!!.en,style=MaterialTheme.typography.headlineMedium)
                             if (section!!.en == "Tanks") {
                                 TankRegister(ar, panel, if (transparent) alpha else 1f, Modifier.weight(1f).fillMaxWidth())
+                            } else if (section!!.en == "AI assistant") {
+                                AdvisoryScreen(ar,reportDate,Modifier.weight(1f).fillMaxWidth()){section=Section("الدليل الفني","Technical guide","▣")}
                             } else if (section!!.en == "Technical guide") {
                                 DiagramScreen(ar,1,Modifier.weight(1f).fillMaxWidth(),guide=true)
                             } else if (section!!.en == "Diagrams") {
@@ -207,7 +209,7 @@ private fun EngineerApp(exit:()->Unit) {
                                         when(page){
                                             0 -> StationDashboard(ar,panel,accent,if(transparent)alpha else 1f,grid,reportDate,{changeDate(it)},{section=it},{scope.launch{pager.animateScrollToPage(1)}})
                                             1 -> ReadingOverview(ar,panel,accent,if(transparent)alpha else 1f,reportDate,{changeDate(it)},{section=it},pager.settledPage==1&&!pager.isScrollInProgress)
-                                            2 -> StationLinks(ar,listOf(Section("المخططات الفنية","Diagrams","⌘"),Section("الدليل الفني","Technical guide","▣")),accent,panel,if(transparent)alpha else 1f,{section=it})
+                                            2 -> StationLinks(ar,listOf(Section("المخططات الفنية","Diagrams","⌘"),Section("الدليل الفني","Technical guide","▣"),Section("المساعد الاستشاري","AI assistant","✦")),accent,panel,if(transparent)alpha else 1f,{section=it})
                                             3 -> StationLinks(ar,listOf(Section("سجل الصمامات","Valves","◇"),Section("المضخات","Pumps","◉"),Section("التوربينات","Turbines","✳"),Section("المنظومات المساندة","Auxiliary systems","⊕")),accent,panel,if(transparent)alpha else 1f,{section=it})
                                             else -> StationLinks(ar,listOf(Section("إدارة المهام","Tasks","✓"),Section("تسليم واستلام المناوبة","Shifts","◷"),Section("التنبيهات","Alerts","!"),Section("السلامة","Safety","△")),accent,panel,if(transparent)alpha else 1f,{section=it})
                                         }
