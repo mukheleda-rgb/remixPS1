@@ -16,8 +16,8 @@ import java.util.Locale
 import org.json.JSONObject
 import org.json.JSONArray
 
-private data class BranchDay(val rows:List<BranchEntry>,val notes:String="")
-private fun decodeBranches(raw:String?):BranchDay {
+internal data class BranchDay(val rows:List<BranchEntry>,val notes:String="")
+internal fun decodeBranches(raw:String?):BranchDay {
     if(raw==null)return BranchDay(BranchMath.empty())
     val obj=JSONObject(raw);val arr=obj.getJSONArray("rows")
     val rows=(0 until arr.length()).map{i->

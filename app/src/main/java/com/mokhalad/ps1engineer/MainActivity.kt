@@ -148,7 +148,7 @@ private fun EngineerApp(exit:()->Unit) {
                             if (section!!.en == "Tanks") {
                                 TankRegister(ar, panel, if (transparent) alpha else 1f, Modifier.weight(1f).fillMaxWidth())
                             } else if (section!!.en == "Reports") {
-                                ReportArchive(ar,panel,if(transparent)alpha else 1f,reportDate,Modifier.weight(1f).fillMaxWidth())
+                                ReportArchive(ar,panel,if(transparent)alpha else 1f,reportDate,{restored->changeDate(restored);section=null;scope.launch{pager.animateScrollToPage(1)}},Modifier.weight(1f).fillMaxWidth())
                             } else if (section!!.en in listOf("Readings", "Shifts", "Tasks", "BOC report", "Custom reports", "Branches", "Receive & pump", "Oil received", "Oil pumped", "Valves", "Alerts")) {
                                 LocalRecordsScreen(section!!.en, ar, panel, if (transparent) alpha else 1f, Modifier.weight(1f).fillMaxWidth())
                             } else Text(tr("القسم قيد التطوير. لا توجد بيانات تشغيلية متصلة.","Section under development. No live operational data."))

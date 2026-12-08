@@ -15,7 +15,7 @@ import java.text.NumberFormat
 import java.util.Locale
 
 @Composable
-internal fun ReportArchive(ar:Boolean,panel:Color,alpha:Float,date:LocalDate,modifier:Modifier=Modifier){
+internal fun ReportArchive(ar:Boolean,panel:Color,alpha:Float,date:LocalDate,onRestored:(LocalDate)->Unit,modifier:Modifier=Modifier){
     fun tr(a:String,e:String)=if(ar)a else e
     val ctx=LocalContext.current
     val dao=remember{EngineerDatabase.get(ctx).reports()}
@@ -24,6 +24,7 @@ internal fun ReportArchive(ar:Boolean,panel:Color,alpha:Float,date:LocalDate,mod
     var name by remember(date){mutableStateOf(date.toString())}
     var search by remember{mutableStateOf("")}
     var preview by remember{mutableStateOf<ReportSnapshot?>(null)}
+    var restoring by remember{mutableStateOf<ReportSnapshot?>(null)}
     var deleting by remember{mutableStateOf<ReportSnapshot?>(null)}
     var busy by remember{mutableStateOf(false)}
     var message by remember{mutableStateOf("")}
@@ -43,7 +44,7 @@ internal fun ReportArchive(ar:Boolean,panel:Color,alpha:Float,date:LocalDate,mod
                         ctx.getSharedPreferences("daily_web_branches",0).getString(key,null))
                     busy=true
                     scope.launch{
-                        try{snapshot.preview();dao.insert(snapshot);message=tr("تم حفظ النسخة محلياً","Snapshot saved locally")}
+                        try{snapshot.details();dao.insert(snapshot);message=tr("تم حفظ النسخة محلياً","Snapshot saved locally")}
                         catch(e:Exception){message=tr("تعذر حفظ التقرير","Unable to save report")}
                         finally{busy=false}
                     }
@@ -62,27 +63,23 @@ internal fun ReportArchive(ar:Boolean,panel:Color,alpha:Float,date:LocalDate,mod
                     Text(r.reportDate)
                     Row{
                         TextButton(onClick={preview=r}){Text(tr("عرض","View"))}
+                        TextButton(enabled=!busy,onClick={restoring=r}){Text(tr("استعادة","Restore"))}
                         TextButton(enabled=!busy,onClick={deleting=r}){Text(tr("حذف","Delete"))}
                     }
                 }
             }
         }
     }
-    preview?.let{r->
-        val result=remember(r){runCatching{r.preview()}}
-        val snap=result.getOrNull()
-        AlertDialog(onDismissRequest={preview=null},title={Text(r.name)},text={
-            Column(Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-                Text(r.reportDate)
-                Text(tr("نسخة محفوظة للعرض فقط؛ الحسابات غير معتمدة تشغيلياً","Read-only snapshot; calculations not operationally validated"))
-                if(snap==null)Text(tr("تعذر قراءة النسخة","Unable to read snapshot"))
-                else{
-                    listOf(tr("المخزون","Stock") to snap.latest?.m3?.get(0),tr("المتاح للضخ","Available") to snap.latest?.m3?.get(2),tr("السعة الفارغة","Free volume") to snap.latest?.m3?.get(3),tr("الاستلام","Received") to snap.received,tr("الضخ","Pumped") to snap.pumped).forEach{(label,value)->Text(label+": "+show(value)+" m³")}
-                    Text(tr("آخر قراءة","Latest reading")+": "+(snap.latest?.row?.hour?:"—"))
-                    snap.tanks.forEach{code->Text(code+": "+show(snap.latest?.row?.levels?.get(code))+" cm")}
-                }
+    preview?.let{FullReportPreview(ar,it){preview=null}}
+    restoring?.let{r->
+        AlertDialog(onDismissRequest={restoring=null},title={Text(tr("استعادة التقرير؟","Restore report?"))},text={Text(tr("سيتم استبدال بيانات التاريخ ","Replace data for ")+r.reportDate+tr(" بالنسخة المحفوظة. تحفظ نسخة احتياطية من البيانات الحالية المختلفة أولاً."," with this snapshot. Different existing data is backed up first."))},confirmButton={TextButton(onClick={
+            restoring=null;busy=true
+            scope.launch{
+                try{val restored=ReportRestore.restore(ctx,dao,r);message=tr("تمت الاستعادة","Report restored");onRestored(restored)}
+                catch(e:Exception){message=tr("تعذرت الاستعادة؛ راجع النسخة الاحتياطية","Restore failed; check backup")}
+                finally{busy=false}
             }
-        },confirmButton={TextButton(onClick={preview=null}){Text(tr("إغلاق","Close"))}})
+        }){Text(tr("استعادة","Restore"))}},dismissButton={TextButton(onClick={restoring=null}){Text(tr("إلغاء","Cancel"))}})
     }
     deleting?.let{r->AlertDialog(onDismissRequest={deleting=null},title={Text(tr("حذف النسخة المحفوظة؟","Delete saved snapshot?"))},text={Text(r.name)},confirmButton={TextButton(onClick={deleting=null;busy=true;scope.launch{try{dao.delete(r);message=tr("تم الحذف","Deleted")}catch(e:Exception){message=tr("تعذر الحذف","Unable to delete")}finally{busy=false}}}){Text(tr("حذف","Delete"))}},dismissButton={TextButton(onClick={deleting=null}){Text(tr("إلغاء","Cancel"))}})}
 }
