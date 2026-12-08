@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -22,6 +24,7 @@ internal fun BackupScreen(ar:Boolean, modifier:Modifier=Modifier) {
     var message by remember { mutableStateOf("") }
     var pending by remember { mutableStateOf<Uri?>(null) }
     fun run(action:suspend ()->Unit) {
+        if(busy)return
         busy=true
         scope.launch {
             try { withContext(Dispatchers.IO){action()}; message=tr("تمت العملية","Operation completed") }
@@ -51,13 +54,13 @@ internal fun BackupScreen(ar:Boolean, modifier:Modifier=Modifier) {
                     }
                     result.put(table,rows)
                 }
-                result.toString()
+                result.toString().also { require(it.length <= BACKUP_CHAR_LIMIT) }
             }
             requireNotNull(ctx.contentResolver.openOutputStream(uri,"wt")).bufferedWriter().use{it.write(data)}
         }
     }
     val importer=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){pending=it}
-    Column(modifier,verticalArrangement=Arrangement.spacedBy(12.dp)){
+    Column(modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
         Text(tr("نسخة محلية لقاعدة البيانات: السجلات والخزانات وقراءات الخزانات وأرشيف التقارير. لا تشمل الخلفيات أو ملفات الدليل أو القراءات غير المؤرشفة.","Local database backup: records, tanks, tank readings and report archive. Excludes backgrounds, guide files and unarchived readings."))
         Text(tr("الملف غير مشفر. احفظه في مكان مصرح وآمن.","The file is not encrypted. Store it in a secure authorized location."))
         Button(enabled=!busy,onClick={export.launch("PS1-backup.json")}){Text(tr("إنشاء نسخة احتياطية","Export backup"))}
@@ -73,7 +76,7 @@ internal fun BackupScreen(ar:Boolean, modifier:Modifier=Modifier) {
                 run {
                     val raw=requireNotNull(ctx.contentResolver.openInputStream(uri)).bufferedReader().use { reader ->
                         val out=StringBuilder(); val buffer=CharArray(8192)
-                        while(true){val n=reader.read(buffer);if(n<0)break;out.append(buffer,0,n);require(out.length<=20_000_000)}
+                        while(true){val n=reader.read(buffer);if(n<0)break;out.append(buffer,0,n);require(out.length<=BACKUP_CHAR_LIMIT)}
                         out.toString()
                     }
                     val data=JSONObject(raw)
@@ -86,7 +89,14 @@ internal fun BackupScreen(ar:Boolean, modifier:Modifier=Modifier) {
                         }
                         for(table in backupTables){
                             val rows=data.getJSONArray(table)
-                            for(i in 0 until rows.length())require(rows.getJSONObject(i).keys().asSequence().toSet()==columns.getValue(table))
+                            for(i in 0 until rows.length()){
+                                val row=rows.getJSONObject(i)
+                                require(row.keys().asSequence().toSet()==columns.getValue(table))
+                                for(key in columns.getValue(table)){
+                                    val value=row.get(key)
+                                    require(value==JSONObject.NULL || value is String || value is Number)
+                                }
+                            }
                         }
                         for(table in backupTables.reversed())sql.execSQL("DELETE FROM "+table)
                         for(table in backupTables){
@@ -104,4 +114,5 @@ internal fun BackupScreen(ar:Boolean, modifier:Modifier=Modifier) {
             dismissButton={TextButton(onClick={pending=null}){Text(tr("إلغاء","Cancel"))}})
     }
 }
+private const val BACKUP_CHAR_LIMIT=20_000_000
 private val backupTables=listOf("local_records","tanks","tank_readings","report_snapshots")
