@@ -86,6 +86,7 @@ private fun EngineerApp(exit:()->Unit) {
     var message by remember { mutableStateOf("") }
     var section by remember { mutableStateOf<Section?>(null) }
     var diagramPage by remember { mutableIntStateOf(1) }
+    var guidePage by remember { mutableIntStateOf(1) }
     var settingsOpen by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     val datePrefs=remember{ctx.getSharedPreferences("station_dashboard",0)}
@@ -154,9 +155,9 @@ private fun EngineerApp(exit:()->Unit) {
                             if (section!!.en == "Tanks") {
                                 TankRegister(ar, panel, if (transparent) alpha else 1f, Modifier.weight(1f).fillMaxWidth())
                             } else if (section!!.en == "AI assistant") {
-                                AdvisoryScreen(ar,reportDate,Modifier.weight(1f).fillMaxWidth()){section=Section("الدليل الفني","Technical guide","▣")}
+                                AdvisoryScreen(ar,reportDate,Modifier.weight(1f).fillMaxWidth()){page->guidePage=page;section=Section("الدليل الفني","Technical guide","▣")}
                             } else if (section!!.en == "Technical guide") {
-                                DiagramScreen(ar,1,Modifier.weight(1f).fillMaxWidth(),guide=true)
+                                DiagramScreen(ar,guidePage,Modifier.weight(1f).fillMaxWidth(),guide=true)
                             } else if (section!!.en == "Diagrams") {
                                 DiagramScreen(ar,diagramPage,Modifier.weight(1f).fillMaxWidth())
                             } else if (section!!.en == "Valves") {

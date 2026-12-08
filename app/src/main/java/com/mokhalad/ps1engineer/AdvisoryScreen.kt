@@ -11,12 +11,14 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.io.File
+import kotlinx.coroutines.CancellationException
 
 internal data class ReadingCoverage(val entered:Int,val missing:Int,val invalid:Int)
 internal fun readingCoverage(values:List<Double?>):ReadingCoverage =
     ReadingCoverage(values.count{it!=null},values.count{it==null},values.count{it!=null&&!it.isFinite()})
 
-@Composable internal fun AdvisoryScreen(ar:Boolean,date:LocalDate,modifier:Modifier=Modifier,openGuide:()->Unit){
+@Composable internal fun AdvisoryScreen(ar:Boolean,date:LocalDate,modifier:Modifier=Modifier,openGuide:(Int)->Unit){
     fun tr(a:String,e:String)=if(ar)a else e
     val ctx=LocalContext.current
     var revision by remember{mutableIntStateOf(0)}
@@ -33,6 +35,14 @@ internal fun readingCoverage(values:List<Double?>):ReadingCoverage =
                 "pump" to readingCoverage(flow.pumped.flatMap{r->WebFlowMath.pump.map{r.values[it]}})
             )
         }}
+    }
+    val guide=remember{File(ctx.filesDir,"technical-guide.pdf")}
+    var query by remember{mutableStateOf("")}
+    var request by remember{mutableStateOf("")}
+    var searchRevision by remember{mutableIntStateOf(0)}
+    val hits by produceState<Result<Pair<List<Int>,Boolean>>?>(null,request,searchRevision){
+        value=null
+        if(request.isNotBlank()&&guide.exists())value=withContext(Dispatchers.IO){try{Result.success(searchGuide(ctx,guide,request))}catch(e:CancellationException){throw e}catch(e:Exception){Result.failure(e)}}
     }
     Column(modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
         Text(tr("مراجعة محلية للقراءات","Local reading review"),style=MaterialTheme.typography.titleLarge)
@@ -54,6 +64,22 @@ internal fun readingCoverage(values:List<Double?>):ReadingCoverage =
             }
         }
         Text(tr("لا تشمل المراجعة خانة الموازنة المحسوبة. الخانات الفارغة ليست دليلاً على خلل ميداني.","Calculated balancing cells are excluded. Missing cells do not establish a field fault."))
-        OutlinedButton(onClick=openGuide){Text(tr("فتح الدليل الفني المعتمد","Open technical guide"))}
+        Text(tr("البحث المرجعي في الدليل المحلي","Local guide reference search"),style=MaterialTheme.typography.titleLarge)
+        OutlinedButton(onClick={openGuide(1)}){Text(tr("فتح الدليل الفني","Open technical guide"))}
+        if(guide.exists()){
+            OutlinedTextField(query,{query=it.take(200)},label={Text(tr("كلمة أو عبارة","Word or phrase"))},singleLine=true,modifier=Modifier.fillMaxWidth())
+            Button(enabled=normalizeGuideText(query).isNotBlank(),onClick={request=query.trim();searchRevision++}){Text(tr("بحث","Search"))}
+            if(request.isNotBlank()){
+                val found=hits
+                if(found==null)CircularProgressIndicator()
+                else if(found.isFailure)Text(tr("تعذر البحث في الدليل","Unable to search guide"))
+                else{
+                    val (pages,hasText)=found.getOrThrow()
+                    Text(if(!hasText)tr("لا توجد طبقة نصية قابلة للبحث","No searchable text layer")else tr("الصفحات المطابقة: ","Matching pages: ")+pages.size)
+                    pages.forEach{n->TextButton(onClick={openGuide(n)}){Text(tr("الدليل الفني — صفحة ","Technical guide — page ")+n)}}
+                }
+            }
+        }else Text(tr("استورد الدليل الخاص أولاً","Import your private guide first"))
+        Text(tr("نتائج البحث مراجع نصية وليست توصيات تشغيلية.","Search results are textual references, not operating recommendations."))
     }
 }
