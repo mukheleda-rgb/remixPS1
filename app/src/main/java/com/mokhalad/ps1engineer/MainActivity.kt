@@ -154,6 +154,8 @@ private fun EngineerApp(exit:()->Unit) {
                             Text(if(ar)section!!.ar else section!!.en,style=MaterialTheme.typography.headlineMedium)
                             if (section!!.en == "Tanks") {
                                 TankRegister(ar, panel, if (transparent) alpha else 1f, Modifier.weight(1f).fillMaxWidth())
+                            } else if (section!!.en == "Backup") {
+                                BackupScreen(ar,Modifier.weight(1f).fillMaxWidth())
                             } else if (section!!.en == "AI assistant") {
                                 AdvisoryScreen(ar,reportDate,Modifier.weight(1f).fillMaxWidth()){page->guidePage=page;section=Section("الدليل الفني","Technical guide","▣")}
                             } else if (section!!.en == "Technical guide") {
@@ -219,6 +221,7 @@ private fun EngineerApp(exit:()->Unit) {
                                         Card(colors=CardDefaults.cardColors(containerColor=panel.copy(alpha=if(transparent)alpha else 1f))){
                                             Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                                                 Text(tr("المظهر واللغة","Appearance & language"),style=MaterialTheme.typography.titleLarge)
+                                                OutlinedButton(onClick={settingsOpen=false;section=Section("النسخ الاحتياطي","Backup","▣")}){Text(tr("النسخ الاحتياطي والاستعادة","Backup and restore"))}
                                                 Choices(listOf("العربية","English"),if(ar)0 else 1){ar=it==0}
                                                 Choices(listOf(tr("داكن","Dark"),tr("فاتح","Light"),tr("النظام","System")),mode){mode=it}
                                                 palettes.chunked(2).forEachIndexed{r,items->Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){items.forEachIndexed{c,p->
