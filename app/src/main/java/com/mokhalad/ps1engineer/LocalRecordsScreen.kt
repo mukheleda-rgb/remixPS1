@@ -30,7 +30,12 @@ internal fun LocalRecordsScreen(category: String, ar: Boolean, panel: Color, alp
     var search by remember(category) { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    fun edit(record: LocalRecord) { title = record.title; notes = record.notes; editing = record }
+    val scheduled = category == "Tasks" || category == "Shifts"
+    var priority by remember { mutableIntStateOf(0) }
+    var workDate by remember { mutableStateOf("") }
+    var pendingOnly by remember(category) { mutableStateOf(false) }
+    fun priorityLabel(p: Int) = when(p) { 2 -> tr("عالية","High"); 1 -> tr("متوسطة","Medium"); else -> tr("عادية","Normal") }
+    fun edit(record: LocalRecord) { title = record.title; notes = record.notes; priority = record.priority; workDate = record.workDate; editing = record }
     fun perform(action: suspend () -> Unit) {
         if (busy) return
         busy = true
@@ -44,7 +49,8 @@ internal fun LocalRecordsScreen(category: String, ar: Boolean, panel: Color, alp
         Text(tr("سجلات محلية يدوية — لا اتصال بالسيطرة المركزية", "Manual local records — no control system connection"), style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(value = search, onValueChange = { search = it }, label = { Text(tr("بحث","Search")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Button(onClick = { edit(LocalRecord(category = category, title = "", notes = "")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(tr("إضافة سجل","Add record")) }
-        val filtered = records.filter { it.title.contains(search,true) || it.notes.contains(search,true) }
+        if (category == "Tasks") FilterChip(selected = pendingOnly, onClick = { pendingOnly = !pendingOnly }, label = { Text(tr("غير المكتملة فقط","Pending only")) })
+        val filtered = records.filter { (!pendingOnly || !it.completed) && (it.title.contains(search,true) || it.notes.contains(search,true) || it.workDate.contains(search,true)) }.let { list -> if (category == "Tasks") list.sortedWith(compareBy<LocalRecord> { it.completed }.thenByDescending { it.priority }) else list }
         Text(tr("عدد السجلات: ","Records: ") + records.size, style = MaterialTheme.typography.labelMedium)
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (filtered.isEmpty()) item { Text(tr("لا توجد سجلات مطابقة","No matching records")) }
@@ -53,6 +59,8 @@ internal fun LocalRecordsScreen(category: String, ar: Boolean, panel: Color, alp
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(record.title, fontWeight = FontWeight.Bold)
                         if (record.notes.isNotBlank()) Text(record.notes)
+                        if (scheduled && record.workDate.isNotBlank()) Text(record.workDate)
+                        if (category == "Tasks") Text(tr("الأولوية: ","Priority: ") + priorityLabel(record.priority))
                         Text(DateFormat.getDateTimeInstance().format(Date(record.updatedAt)), style = MaterialTheme.typography.labelSmall)
                         if (category == "Tasks") Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(record.completed, { done -> perform { dao.update(record.copy(completed = done, updatedAt = System.currentTimeMillis())) } }, enabled = !busy)
@@ -72,10 +80,14 @@ internal fun LocalRecordsScreen(category: String, ar: Boolean, panel: Color, alp
             title = { Text(if (record.id == 0L) tr("إضافة سجل","New record") else tr("تعديل سجل","Edit record")) },
             text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(title, { title = it.take(160) }, label = { Text(tr("العنوان","Title")) }, singleLine = true)
+                if (scheduled) OutlinedTextField(workDate, { workDate = it.take(10) }, label = { Text(tr("التاريخ YYYY-MM-DD","Date YYYY-MM-DD")) }, singleLine = true, isError = !validWorkDate(workDate))
+                if (category == "Tasks") Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    (0..2).forEach { p -> FilterChip(selected = priority == p, onClick = { priority = p }, label = { Text(priorityLabel(p)) }) }
+                }
                 OutlinedTextField(notes, { notes = it.take(8000) }, label = { Text(tr("الملاحظات","Notes")) }, minLines = 3, maxLines = 6)
             } },
-            confirmButton = { TextButton(enabled = !busy && title.isNotBlank(), onClick = {
-                val next = record.copy(title = title.trim(), notes = notes.trim(), updatedAt = System.currentTimeMillis())
+            confirmButton = { TextButton(enabled = !busy && title.isNotBlank() && (!scheduled || validWorkDate(workDate)), onClick = {
+                val next = record.copy(title = title.trim(), notes = notes.trim(), priority = priority, workDate = workDate.trim(), updatedAt = System.currentTimeMillis())
                 perform { if (record.id == 0L) dao.insert(next) else dao.update(next); editing = null }
             }) { Text(tr("حفظ","Save")) } },
             dismissButton = { TextButton(enabled = !busy,onClick = { editing = null }) { Text(tr("إلغاء","Cancel")) } })
