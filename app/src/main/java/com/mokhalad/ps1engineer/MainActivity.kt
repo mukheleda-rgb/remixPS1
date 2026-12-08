@@ -147,6 +147,8 @@ private fun EngineerApp(exit:()->Unit) {
                             Text(if(ar)section!!.ar else section!!.en,style=MaterialTheme.typography.headlineMedium)
                             if (section!!.en == "Tanks") {
                                 TankRegister(ar, panel, if (transparent) alpha else 1f, Modifier.weight(1f).fillMaxWidth())
+                            } else if (section!!.en == "BOC report") {
+                                BocReportScreen(ar,reportDate,Modifier.weight(1f).fillMaxWidth())
                             } else if (section!!.en == "Reports") {
                                 ReportArchive(ar,panel,if(transparent)alpha else 1f,reportDate,{restored->changeDate(restored);section=null;scope.launch{pager.animateScrollToPage(1)}},Modifier.weight(1f).fillMaxWidth())
                             } else if (section!!.en in listOf("Readings", "Shifts", "Tasks", "BOC report", "Custom reports", "Branches", "Receive & pump", "Oil received", "Oil pumped", "Valves", "Alerts")) {
