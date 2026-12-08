@@ -61,10 +61,45 @@ import kotlinx.coroutines.withContext
             count=rendered.second;page=rendered.third;bitmap=rendered.first
         }catch(e:Exception){error=tr("تعذر فتح PDF؛ اختر الملف من جديد","Unable to open PDF; select it again")}
     }
+    var query by remember{mutableStateOf("")}
+    var searchOpen by remember{mutableStateOf(false)}
+    var searchRequest by remember{mutableStateOf("")}
+    val matches by produceState<Result<Pair<List<Int>,Boolean>>?>(null,searchRequest,revision,searchOpen){
+        value=null
+        if(searchOpen&&searchRequest.isNotBlank()&&local.exists()){
+            value=withContext(Dispatchers.IO){
+                try{Result.success(searchGuide(ctx,local,searchRequest))}
+                catch(e:kotlinx.coroutines.CancellationException){throw e}
+                catch(e:Exception){Result.failure(e)}
+            }
+        }
+    }
+    if(guide&&searchOpen)AlertDialog(
+        onDismissRequest={searchOpen=false},
+        title={Text(tr("بحث في الدليل الفني","Search technical guide"))},
+        text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+            OutlinedTextField(query,{query=it.take(150)},singleLine=true,label={Text(tr("كلمة أو عبارة","Word or phrase"))})
+            Button(enabled=normalizeGuideText(query).isNotBlank(),onClick={searchRequest=query.trim()}){Text(tr("بحث","Search"))}
+            val result=matches
+            if(searchRequest.isNotBlank()){
+                if(result==null)CircularProgressIndicator()
+                else if(result.isFailure)Text(tr("تعذر استخراج النص","Unable to extract text"))
+                else{
+                    val (pages,hasText)=result.getOrThrow()
+                    Text(if(!hasText)tr("لا توجد طبقة نصية قابلة للبحث","No searchable text layer")else tr("الصفحات المطابقة: ","Matching pages: ")+pages.size)
+                    Column(Modifier.heightIn(max=240.dp).verticalScroll(rememberScrollState())){
+                        pages.forEach{n->TextButton(onClick={page=n-1;searchOpen=false}){Text(tr("صفحة ","Page ")+n)}}
+                    }
+                }
+            }
+        }},
+        confirmButton={TextButton(onClick={searchOpen=false}){Text(tr("إغلاق","Close"))}}
+    )
     Column(modifier,verticalArrangement=Arrangement.spacedBy(6.dp)){
         Text(if(guide)tr("الدليل الفني — نسخة خاصة محفوظة داخل التطبيق","Technical guide — private local copy")else tr("المخطط الأصلي من تطبيق الويب — مرجع وليس بياناً حياً","Original web diagram — reference, not live state"),style=MaterialTheme.typography.bodySmall)
         Button(enabled=!importing,onClick={picker.launch(arrayOf("application/pdf"))}){Text(if(guide)tr("استيراد الدليل PDF (مرة واحدة)","Import guide PDF once")else tr("استبدال المخطط PDF","Replace diagram PDF"))}
         if(!guide&&uri!="asset:diagram.pdf")TextButton(onClick={local.delete();uri="asset:diagram.pdf";page=0;revision++}){Text(tr("المخطط الأصلي","Original diagram"))}
+        if(guide&&local.exists())OutlinedButton(enabled=!importing,onClick={searchRequest="";searchOpen=true}){Text(tr("بحث في الدليل","Search guide"))}
         if(importing)CircularProgressIndicator()
         Row(Modifier.horizontalScroll(rememberScrollState())){
             TextButton(enabled=page>0,onClick={page--}){Text("◀")};TextButton(enabled=page+1<count,onClick={page++}){Text("▶")};TextButton(onClick={scale=(scale*1.25f).coerceAtMost(5f)}){Text("+")};TextButton(onClick={scale=(scale/1.25f).coerceAtLeast(1f)}){Text("−")};TextButton(onClick={scale=1f;x=0f;y=0f}){Text(tr("إعادة","Reset"))}
