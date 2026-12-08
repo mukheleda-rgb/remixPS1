@@ -148,7 +148,9 @@ private fun EngineerApp(exit:()->Unit) {
                             Text(if(ar)section!!.ar else section!!.en,style=MaterialTheme.typography.headlineMedium)
                             if (section!!.en == "Tanks") {
                                 TankRegister(ar, panel, if (transparent) alpha else 1f, Modifier.weight(1f).fillMaxWidth())
-                            } else if (section!!.en == "Diagrams" || section!!.en == "Technical guide") {
+                            } else if (section!!.en == "Technical guide") {
+                                DiagramScreen(ar,1,Modifier.weight(1f).fillMaxWidth(),guide=true)
+                            } else if (section!!.en == "Diagrams") {
                                 DiagramScreen(ar,diagramPage,Modifier.weight(1f).fillMaxWidth())
                             } else if (section!!.en == "Valves") {
                                 ValveRegister(ar,Modifier.weight(1f).fillMaxWidth()){page->diagramPage=page;section=Section("المخططات الفنية","Diagrams","⌘")}
