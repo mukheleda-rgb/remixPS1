@@ -12,6 +12,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.io.File
+import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import kotlinx.coroutines.CancellationException
 
 internal data class ReadingCoverage(val entered:Int,val missing:Int,val invalid:Int)
@@ -62,6 +66,32 @@ internal fun readingCoverage(values:List<Double?>):ReadingCoverage =
                     if(c.entered==0)Text(tr("لا توجد قراءات مدخلة","No entered readings"))
                 }
             }
+        }
+        if(loaded?.isSuccess==true){
+            val summary=remember(date,loaded,ar){dailyReviewSummary(date,loaded.getOrThrow(),ar)}
+            var confirmShare by remember{mutableStateOf(false)}
+            var copied by remember(summary){mutableStateOf(false)}
+            Card(Modifier.fillMaxWidth()){
+                Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                    Text(summary)
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        OutlinedButton(onClick={
+                            (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Reading review",summary))
+                            copied=true
+                        }){Text(tr("نسخ","Copy"))}
+                        OutlinedButton(onClick={confirmShare=true}){Text(tr("مشاركة","Share"))}
+                    }
+                    if(copied)Text(tr("تم النسخ","Copied"))
+                }
+            }
+            if(confirmShare)AlertDialog(onDismissRequest={confirmShare=false},
+                title={Text(tr("مشاركة الملخص؟","Share summary?"))},
+                text={Text(tr("قد يحتوي الملخص على معلومات تشغيلية خاصة. اختر جهة مشاركة مصرحاً لها فقط.","The summary may contain private operational information. Choose only an authorized recipient."))},
+                confirmButton={TextButton(onClick={
+                    confirmShare=false
+                    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_TEXT,summary)},null))
+                }){Text(tr("متابعة","Continue"))}},
+                dismissButton={TextButton(onClick={confirmShare=false}){Text(tr("إلغاء","Cancel"))}})
         }
         Text(tr("لا تشمل المراجعة خانة الموازنة المحسوبة. الخانات الفارغة ليست دليلاً على خلل ميداني.","Calculated balancing cells are excluded. Missing cells do not establish a field fault."))
         Text(tr("البحث المرجعي في الدليل المحلي","Local guide reference search"),style=MaterialTheme.typography.titleLarge)
