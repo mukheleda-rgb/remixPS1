@@ -81,6 +81,7 @@ private fun EngineerApp(exit:()->Unit) {
     var target by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf("") }
     var section by remember { mutableStateOf<Section?>(null) }
+    var diagramPage by remember { mutableIntStateOf(1) }
     var settingsOpen by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     val datePrefs=remember{ctx.getSharedPreferences("station_dashboard",0)}
@@ -147,6 +148,10 @@ private fun EngineerApp(exit:()->Unit) {
                             Text(if(ar)section!!.ar else section!!.en,style=MaterialTheme.typography.headlineMedium)
                             if (section!!.en == "Tanks") {
                                 TankRegister(ar, panel, if (transparent) alpha else 1f, Modifier.weight(1f).fillMaxWidth())
+                            } else if (section!!.en == "Diagrams" || section!!.en == "Technical guide") {
+                                DiagramScreen(ar,diagramPage,Modifier.weight(1f).fillMaxWidth())
+                            } else if (section!!.en == "Valves") {
+                                ValveRegister(ar,Modifier.weight(1f).fillMaxWidth()){page->diagramPage=page;section=Section("المخططات الفنية","Diagrams","⌘")}
                             } else if (section!!.en == "Custom reports") {
                                 CustomReports(ar,reportDate,Modifier.weight(1f).fillMaxWidth())
                             } else if (section!!.en == "BOC report") {
