@@ -11,8 +11,8 @@ android {
         applicationId = "com.mokhalad.ps1engineer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 24
-        versionName = "0.19.0"
+        versionCode = 25
+        versionName = "0.20.0"
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -22,6 +22,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     implementation("com.google.mlkit:text-recognition:16.0.1")
     testImplementation("junit:junit:4.13.2")

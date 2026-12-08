@@ -154,6 +154,8 @@ private fun EngineerApp(exit:()->Unit) {
                             Text(if(ar)section!!.ar else section!!.en,style=MaterialTheme.typography.headlineMedium)
                             if (section!!.en == "Tanks") {
                                 TankRegister(ar, panel, if (transparent) alpha else 1f, Modifier.weight(1f).fillMaxWidth())
+                            } else if (section!!.en == "Alerts") {
+                                ReminderScreen(ar,Modifier.weight(1f).fillMaxWidth())
                             } else if (section!!.en == "Backup") {
                                 BackupScreen(ar,Modifier.weight(1f).fillMaxWidth())
                             } else if (section!!.en == "AI assistant") {

@@ -23,6 +23,8 @@ data class LocalRecord(
 interface RecordDao {
     @Query("SELECT * FROM local_records WHERE category = :category ORDER BY updatedAt DESC, id DESC")
     fun observe(category: String): Flow<List<LocalRecord>>
+    @Query("SELECT * FROM local_records WHERE category = 'Tasks' AND completed = 0 AND workDate != ''")
+    suspend fun pendingDatedTasks(): List<LocalRecord>
     @Insert suspend fun insert(record: LocalRecord): Long
     @Update suspend fun update(record: LocalRecord)
     @Delete suspend fun delete(record: LocalRecord)
