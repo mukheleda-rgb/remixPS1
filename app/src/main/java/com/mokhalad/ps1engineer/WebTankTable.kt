@@ -32,7 +32,7 @@ internal fun decodeTable(raw:String?):DailyTable {
         WebTankMath.Row(r.getString("hour"),levels.keys().asSequence().associateWith{k->if(levels.isNull(k))null else levels.getDouble(k)})
     },extras.keys().asSequence().associateWith{extras.getDouble(it)})
 }
-private fun encodeTable(t:DailyTable):String {
+internal fun encodeTable(t:DailyTable):String {
     val rows=JSONArray()
     t.rows.forEach{r->val levels=JSONObject();r.levels.forEach{(k,v)->levels.put(k,v?:JSONObject.NULL)};rows.put(JSONObject().put("hour",r.hour).put("levels",levels))}
     val extras=JSONObject();t.extra.forEach{(k,v)->extras.put(k,v)}

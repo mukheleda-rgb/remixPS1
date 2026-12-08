@@ -26,7 +26,7 @@ internal fun loadFlow(raw:String?):FlowDay{
     }
     return FlowDay(rows("received"),rows("pumped"),o.optString("balanced","WQ"))
 }
-private fun encodeFlow(day:FlowDay):String{
+internal fun encodeFlow(day:FlowDay):String{
     fun rows(list:List<WebFlowMath.Row>):JSONArray=JSONArray().apply{list.forEach{r->val v=JSONObject();r.values.forEach{(k,n)->v.put(k,n?:JSONObject.NULL)};put(JSONObject().put("hour",r.hour).put("values",v))}}
     return JSONObject().put("received",rows(day.received)).put("pumped",rows(day.pumped)).put("balanced",day.balanced).toString()
 }

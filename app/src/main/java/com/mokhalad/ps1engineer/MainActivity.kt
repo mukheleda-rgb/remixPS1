@@ -152,6 +152,8 @@ private fun EngineerApp(exit:()->Unit) {
                                 DiagramScreen(ar,diagramPage,Modifier.weight(1f).fillMaxWidth())
                             } else if (section!!.en == "Valves") {
                                 ValveRegister(ar,Modifier.weight(1f).fillMaxWidth()){page->diagramPage=page;section=Section("المخططات الفنية","Diagrams","⌘")}
+                            } else if (section!!.en == "Smart entry") {
+                                SmartEntryScreen(ar,reportDate,Modifier.weight(1f).fillMaxWidth()){section=null;scope.launch{pager.animateScrollToPage(1)}}
                             } else if (section!!.en == "Custom reports") {
                                 CustomReports(ar,reportDate,Modifier.weight(1f).fillMaxWidth())
                             } else if (section!!.en == "BOC report") {
