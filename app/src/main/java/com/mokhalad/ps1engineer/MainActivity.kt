@@ -147,6 +147,8 @@ private fun EngineerApp(exit:()->Unit) {
                             Text(if(ar)section!!.ar else section!!.en,style=MaterialTheme.typography.headlineMedium)
                             if (section!!.en == "Tanks") {
                                 TankRegister(ar, panel, if (transparent) alpha else 1f, Modifier.weight(1f).fillMaxWidth())
+                            } else if (section!!.en == "Custom reports") {
+                                CustomReports(ar,reportDate,Modifier.weight(1f).fillMaxWidth())
                             } else if (section!!.en == "BOC report") {
                                 BocReportScreen(ar,reportDate,Modifier.weight(1f).fillMaxWidth())
                             } else if (section!!.en == "Reports") {

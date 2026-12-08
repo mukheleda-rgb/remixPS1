@@ -27,6 +27,7 @@ import java.util.Locale
                 }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
                     Text(report.reportDate)
+                    ExportActions(ar,details?.let{ExportReport(report.name,it.branches.notes+" | Legacy calculations; verify before use.",reportTables(java.time.LocalDate.parse(report.reportDate),it,setOf("summary","tanks","receive","pump","branches"),it.summary.tanks.toSet(),WebFlowMath.receive.toSet(),WebFlowMath.pump.toSet(),it.summary.rows.map{r->r.row.hour}.toSet()+it.flow.received.map{r->r.hour}+it.flow.pumped.map{r->r.hour},"both"))})
                     Text(tr("نسخة للعرض فقط — المعادلات الأصلية غير معتمدة تشغيلياً","Read-only snapshot — legacy calculations not operationally validated"))
                     if(details==null)Text(tr("تعذر قراءة التقرير","Unable to read report"))
                     else{

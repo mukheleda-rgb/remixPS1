@@ -28,6 +28,7 @@ private val bocBlue=Color(0xFF1D4ED8)
     Column(modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Text(if(ar)"معاينة نموذج BOC المنقول من الويب — لا يمثل اعتماداً رسمياً أو تحققاً هندسياً. القيم الفارغة في ملخص الويب تظهر صفراً. وحدة المستوى في النموذج الأصلي mm، بينما جدول الإدخال الحالي يعرض cm؛ لم يتم تحويل القيمة." else "Web BOC template preview — not official certification. Missing summary values follow the original zero fallback. Original level label is mm while current input uses cm; values are not converted.",style=MaterialTheme.typography.bodySmall)
         val report=data.getOrNull()
+        ExportActions(ar,report?.let{bocExport(date,it)})
         if(report==null)Text(if(ar)"تعذر قراءة البيانات" else "Unable to load data",color=MaterialTheme.colorScheme.error)
         else CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr){
             Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())){
