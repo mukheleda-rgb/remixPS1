@@ -47,6 +47,12 @@ internal fun LocalRecordsScreen(category: String, ar: Boolean, panel: Color, alp
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(tr("سجلات محلية يدوية — لا اتصال بالسيطرة المركزية", "Manual local records — no control system connection"), style = MaterialTheme.typography.bodySmall)
+        val hint = when(category) {
+            "Pumps", "Turbines", "Auxiliary systems" -> tr("سجل المعدات: التعريف والحالة والملاحظات والصيانة","Equipment register: identifier, condition, notes and maintenance")
+            "Safety" -> tr("سجل ملاحظات السلامة والمتابعة؛ ليس تصريح عمل أو نظام إنذار","Safety observations and follow-up; not a work permit or alarm system")
+            else -> ""
+        }
+        if(hint.isNotEmpty()) Text(hint,style=MaterialTheme.typography.bodySmall)
         OutlinedTextField(value = search, onValueChange = { search = it }, label = { Text(tr("بحث","Search")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Button(onClick = { edit(LocalRecord(category = category, title = "", notes = "")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(tr("إضافة سجل","Add record")) }
         if (category == "Tasks") FilterChip(selected = pendingOnly, onClick = { pendingOnly = !pendingOnly }, label = { Text(tr("غير المكتملة فقط","Pending only")) })

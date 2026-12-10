@@ -77,7 +77,7 @@ internal fun StationDashboard(ar:Boolean,panel:Color,accent:Color,alpha:Float,gr
     (display+ "+").chunked(if(grid)4 else 2).forEach{row->
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
             row.forEach{code->
-                Card(onClick={openReadings()},modifier=Modifier.weight(1f),colors=CardDefaults.cardColors(containerColor=panel.copy(alpha=alpha))){
+                Card(onClick={if(code=="+")open(Section("الخزانات","Tanks","▤")) else openReadings()},modifier=Modifier.weight(1f),colors=CardDefaults.cardColors(containerColor=panel.copy(alpha=alpha))){
                     Column(Modifier.fillMaxWidth().padding(8.dp),horizontalAlignment=Alignment.CenterHorizontally){
                         if(code=="+") Text("+",fontSize=36.sp,color=accent) else Canvas(Modifier.width(42.dp).height(60.dp)){
                             val w=size.width;val h=size.height
