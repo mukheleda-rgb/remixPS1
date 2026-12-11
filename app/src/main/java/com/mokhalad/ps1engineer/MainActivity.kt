@@ -90,6 +90,7 @@ private fun EngineerApp(exit:()->Unit) {
     var diagramPage by remember { mutableIntStateOf(1) }
     var guidePage by remember { mutableIntStateOf(1) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var returnToSettings by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     val datePrefs=remember{ctx.getSharedPreferences("station_dashboard",0)}
     var reportDate by remember{mutableStateOf(runCatching{java.time.LocalDate.parse(datePrefs.getString("date",null))}.getOrDefault(java.time.LocalDate.now()))}
@@ -134,7 +135,7 @@ private fun EngineerApp(exit:()->Unit) {
     BackHandler {
         when {
             settingsOpen->settingsOpen=false
-            section!=null->closeSection()
+            section!=null->{closeSection();if(returnToSettings){returnToSettings=false;settingsOpen=true}}
             history.size>1->{history.removeAt(history.lastIndex);val previous=history.last();scope.launch{pager.animateScrollToPage(previous)}}
             pager.currentPage!=0->scope.launch{pager.animateScrollToPage(0)}
             else->confirm=true
@@ -145,14 +146,14 @@ private fun EngineerApp(exit:()->Unit) {
             Scaffold(containerColor=bg,bottomBar={
                 NavigationBar(containerColor=panel){
                     listOf(tr("الرئيسية","Home"),tr("القراءات","Readings"),tr("المخططات","Diagrams"),tr("الصمامات","Valves"),tr("المهام","Tasks")).forEachIndexed { i,label ->
-                        NavigationBarItem(selected=pager.currentPage==i,onClick={section=null;parentSection=null;settingsOpen=false;scope.launch{pager.animateScrollToPage(i)}},icon={Text(listOf("⌂","▤","⌘","◇","✓")[i],fontSize=22.sp)},label={Text(label,fontSize=10.sp,maxLines=1)})
+                        NavigationBarItem(selected=pager.currentPage==i,onClick={section=null;parentSection=null;returnToSettings=false;settingsOpen=false;scope.launch{pager.animateScrollToPage(i)}},icon={Text(listOf("⌂","▤","⌘","◇","✓")[i],fontSize=22.sp)},label={Text(label,fontSize=10.sp,maxLines=1)})
                     }
                 }
             }) { pad ->
                 Box(Modifier.fillMaxSize().padding(pad)) {
                     if(section!=null && !settingsOpen){
                         Column(Modifier.fillMaxSize().background(bg).padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
-                            Button(onClick={closeSection()}){Text(tr("رجوع","Back"))}
+                            Button(onClick={closeSection();if(returnToSettings){returnToSettings=false;settingsOpen=true}}){Text(tr("رجوع","Back"))}
                             Text(if(ar)section!!.ar else section!!.en,style=MaterialTheme.typography.headlineMedium)
                             if (section!!.en == "Tanks") {
                                 TankRegister(ar, panel, if (transparent) alpha else 1f, Modifier.weight(1f).fillMaxWidth())
@@ -227,7 +228,7 @@ private fun EngineerApp(exit:()->Unit) {
                                         Card(colors=CardDefaults.cardColors(containerColor=panel.copy(alpha=if(transparent)alpha else 1f))){
                                             Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                                                 Text(tr("المظهر واللغة","Appearance & language"),style=MaterialTheme.typography.titleLarge)
-                                                OutlinedButton(onClick={settingsOpen=false;section=Section("النسخ الاحتياطي","Backup","▣")}){Text(tr("النسخ الاحتياطي والاستعادة","Backup and restore"))}
+                                                OutlinedButton(onClick={returnToSettings=true;settingsOpen=false;section=Section("النسخ الاحتياطي","Backup","▣")}){Text(tr("النسخ الاحتياطي والاستعادة","Backup and restore"))}
                                                 Choices(listOf("العربية","English"),if(ar)0 else 1){ar=it==0}
                                                 Choices(listOf(tr("داكن","Dark"),tr("فاتح","Light"),tr("النظام","System")),mode){mode=it}
                                                 palettes.chunked(2).forEachIndexed{r,items->Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){items.forEachIndexed{c,p->
