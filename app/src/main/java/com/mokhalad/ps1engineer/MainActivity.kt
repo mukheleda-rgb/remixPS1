@@ -85,6 +85,8 @@ private fun EngineerApp(exit:()->Unit) {
     var target by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf("") }
     var section by remember { mutableStateOf<Section?>(null) }
+    var parentSection by remember { mutableStateOf<Section?>(null) }
+    fun closeSection(){section=parentSection;parentSection=null}
     var diagramPage by remember { mutableIntStateOf(1) }
     var guidePage by remember { mutableIntStateOf(1) }
     var settingsOpen by remember { mutableStateOf(false) }
@@ -132,7 +134,7 @@ private fun EngineerApp(exit:()->Unit) {
     BackHandler {
         when {
             settingsOpen->settingsOpen=false
-            section!=null->section=null
+            section!=null->closeSection()
             history.size>1->{history.removeAt(history.lastIndex);val previous=history.last();scope.launch{pager.animateScrollToPage(previous)}}
             pager.currentPage!=0->scope.launch{pager.animateScrollToPage(0)}
             else->confirm=true
@@ -143,14 +145,14 @@ private fun EngineerApp(exit:()->Unit) {
             Scaffold(containerColor=bg,bottomBar={
                 NavigationBar(containerColor=panel){
                     listOf(tr("الرئيسية","Home"),tr("القراءات","Readings"),tr("المخططات","Diagrams"),tr("الصمامات","Valves"),tr("المهام","Tasks")).forEachIndexed { i,label ->
-                        NavigationBarItem(selected=pager.currentPage==i,onClick={section=null;settingsOpen=false;scope.launch{pager.animateScrollToPage(i)}},icon={Text(listOf("⌂","▤","⌘","◇","✓")[i],fontSize=22.sp)},label={Text(label,fontSize=10.sp,maxLines=1)})
+                        NavigationBarItem(selected=pager.currentPage==i,onClick={section=null;parentSection=null;settingsOpen=false;scope.launch{pager.animateScrollToPage(i)}},icon={Text(listOf("⌂","▤","⌘","◇","✓")[i],fontSize=22.sp)},label={Text(label,fontSize=10.sp,maxLines=1)})
                     }
                 }
             }) { pad ->
                 Box(Modifier.fillMaxSize().padding(pad)) {
                     if(section!=null && !settingsOpen){
                         Column(Modifier.fillMaxSize().background(bg).padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
-                            Button(onClick={section=null}){Text(tr("رجوع","Back"))}
+                            Button(onClick={closeSection()}){Text(tr("رجوع","Back"))}
                             Text(if(ar)section!!.ar else section!!.en,style=MaterialTheme.typography.headlineMedium)
                             if (section!!.en == "Tanks") {
                                 TankRegister(ar, panel, if (transparent) alpha else 1f, Modifier.weight(1f).fillMaxWidth())
@@ -159,13 +161,13 @@ private fun EngineerApp(exit:()->Unit) {
                             } else if (section!!.en == "Backup") {
                                 BackupScreen(ar,Modifier.weight(1f).fillMaxWidth())
                             } else if (section!!.en == "AI assistant") {
-                                AdvisoryScreen(ar,reportDate,Modifier.weight(1f).fillMaxWidth()){page->guidePage=page;section=Section("الدليل الفني","Technical guide","▣")}
+                                AdvisoryScreen(ar,reportDate,Modifier.weight(1f).fillMaxWidth()){page->parentSection=section;guidePage=page;section=Section("الدليل الفني","Technical guide","▣")}
                             } else if (section!!.en == "Technical guide") {
                                 DiagramScreen(ar,guidePage,Modifier.weight(1f).fillMaxWidth(),guide=true)
                             } else if (section!!.en == "Diagrams") {
                                 DiagramScreen(ar,diagramPage,Modifier.weight(1f).fillMaxWidth())
                             } else if (section!!.en == "Valves") {
-                                ValveRegister(ar,Modifier.weight(1f).fillMaxWidth()){page->diagramPage=page;section=Section("المخططات الفنية","Diagrams","⌘")}
+                                ValveRegister(ar,Modifier.weight(1f).fillMaxWidth()){page->parentSection=section;diagramPage=page;section=Section("المخططات الفنية","Diagrams","⌘")}
                             } else if (section!!.en == "Smart entry") {
                                 SmartEntryScreen(ar,reportDate,Modifier.weight(1f).fillMaxWidth()){section=null;scope.launch{pager.animateScrollToPage(1)}}
                             } else if (section!!.en == "Custom reports") {
