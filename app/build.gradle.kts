@@ -11,8 +11,8 @@ android {
         applicationId = "com.mokhalad.ps1engineer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 30
-        versionName = "0.21.4"
+        versionCode = 31
+        versionName = "0.21.5"
     }
     buildFeatures { compose = true }
     compileOptions {

@@ -30,7 +30,9 @@ internal fun LocalRecordsScreen(category: String, ar: Boolean, panel: Color, alp
     var search by remember(category) { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    val scheduled = category == "Tasks" || category == "Shifts"
+    val safety = category == "Safety"
+    val trackCompletion = category == "Tasks" || safety
+    val scheduled = category == "Tasks" || category == "Shifts" || safety
     var priority by remember { mutableIntStateOf(0) }
     var workDate by remember { mutableStateOf("") }
     var pendingOnly by remember(category) { mutableStateOf(false) }
@@ -55,10 +57,10 @@ internal fun LocalRecordsScreen(category: String, ar: Boolean, panel: Color, alp
         if(hint.isNotEmpty()) Text(hint,style=MaterialTheme.typography.bodySmall)
         OutlinedTextField(value = search, onValueChange = { search = it }, label = { Text(tr("بحث","Search")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Button(onClick = { edit(LocalRecord(category = category, title = "", notes = "")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(tr("إضافة سجل","Add record")) }
-        if (category == "Tasks") FilterChip(selected = pendingOnly, onClick = { pendingOnly = !pendingOnly }, label = { Text(tr("غير المكتملة فقط","Pending only")) })
+        if (trackCompletion) FilterChip(selected = pendingOnly, onClick = { pendingOnly = !pendingOnly }, label = { Text(tr("غير المكتملة فقط","Pending only")) })
         val filtered = remember(records, pendingOnly, search, category) {
             records.filter { (!pendingOnly || !it.completed) && (it.title.contains(search,true) || it.notes.contains(search,true) || it.workDate.contains(search,true)) }
-                .let { list -> if (category == "Tasks") list.sortedWith(compareBy<LocalRecord> { it.completed }.thenByDescending { it.priority }) else list }
+                .let { list -> if (trackCompletion) list.sortedWith(compareBy<LocalRecord> { it.completed }.thenByDescending { it.priority }) else list }
         }
         Text(tr("عدد السجلات: ","Records: ") + records.size, style = MaterialTheme.typography.labelMedium)
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -69,12 +71,12 @@ internal fun LocalRecordsScreen(category: String, ar: Boolean, panel: Color, alp
                         Text(record.title, fontWeight = FontWeight.Bold)
                         if (record.notes.isNotBlank()) Text(record.notes)
                         if (scheduled && record.workDate.isNotBlank()) Text(record.workDate)
-                        if (category == "Tasks") Text(tr("الأولوية: ","Priority: ") + priorityLabel(record.priority))
+                        if (trackCompletion) Text(tr("الأولوية: ","Priority: ") + priorityLabel(record.priority))
                         val updatedLabel = remember(record.updatedAt, ar) { DateFormat.getDateTimeInstance().format(Date(record.updatedAt)) }
                         Text(updatedLabel, style = MaterialTheme.typography.labelSmall)
-                        if (category == "Tasks") Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (trackCompletion) Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(record.completed, { done -> perform { dao.update(record.copy(completed = done, updatedAt = System.currentTimeMillis())) } }, enabled = !busy)
-                            Text(if (record.completed) tr("مكتملة","Completed") else tr("غير مكتملة","Pending"))
+                            Text(if (safety) { if(record.completed) tr("تمت المتابعة","Followed up") else tr("بانتظار المتابعة","Awaiting follow-up") } else { if(record.completed) tr("مكتملة","Completed") else tr("غير مكتملة","Pending") })
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { edit(record) }, enabled = !busy) { Text(tr("تعديل","Edit")) }
@@ -91,7 +93,7 @@ internal fun LocalRecordsScreen(category: String, ar: Boolean, panel: Color, alp
             text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(title, { title = it.take(160) }, label = { Text(tr("العنوان","Title")) }, singleLine = true)
                 if (scheduled) OutlinedTextField(workDate, { workDate = it.take(10) }, label = { Text(tr("التاريخ YYYY-MM-DD","Date YYYY-MM-DD")) }, singleLine = true, isError = !validWorkDate(workDate))
-                if (category == "Tasks") Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (trackCompletion) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     (0..2).forEach { p -> FilterChip(selected = priority == p, onClick = { priority = p }, label = { Text(priorityLabel(p)) }) }
                 }
                 OutlinedTextField(notes, { notes = it.take(8000) }, label = { Text(tr("الملاحظات","Notes")) }, minLines = 3, maxLines = 6)
