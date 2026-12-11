@@ -234,7 +234,8 @@ private fun EngineerApp(exit:()->Unit) {
                                                     FilterChip(selected=theme==r*2+c,onClick={theme=r*2+c},label={Text(p.name,fontSize=11.sp)},leadingIcon={Box(Modifier.size(12.dp).background(p.accent,RoundedCornerShape(6.dp)))},modifier=Modifier.weight(1f))
                                                 }}}
                                                 Text(tr("الخط","Font"))
-                                                Choices(listOf(tr("افتراضي","Default"),"Serif","Mono","Cursive","Condensed",tr("مخصص","Custom")),font){if(it==5)fontPicker.launch(arrayOf("*/*"))else font=it}
+                                                Choices(listOf(tr("افتراضي","Default"),"Serif","Mono","Cursive","Condensed",tr("مخصص","Custom")),font){if(it==5 && !File(ctx.filesDir,"custom_font").exists())fontPicker.launch(arrayOf("*/*"))else font=it}
+                                                OutlinedButton(onClick={fontPicker.launch(arrayOf("*/*"))}){Text(tr("استيراد أو استبدال الخط المخصص","Import or replace custom font"))}
                                                 Text(tr("تأثير الاسم","Title effect"))
                                                 Choices(listOf(tr("بدون","None"),tr("موجات","Waves"),tr("نقاط","Dots"),tr("توهج","Glow")),effect){effect=it}
                                                 Text(tr("طريقة العرض","Display"))
