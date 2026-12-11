@@ -36,7 +36,8 @@ internal fun LocalRecordsScreen(category: String, ar: Boolean, panel: Color, alp
     var error by remember { mutableStateOf("") }
     val safety = category == "Safety"
     val trackCompletion = category == "Tasks" || safety
-    val scheduled = category == "Tasks" || category == "Shifts" || safety
+    val equipment = category in listOf("Pumps", "Turbines", "Auxiliary systems")
+    val scheduled = category == "Tasks" || category == "Shifts" || safety || equipment
     var priority by remember { mutableIntStateOf(0) }
     var workDate by remember { mutableStateOf("") }
     var pendingOnly by remember(category) { mutableStateOf(false) }
@@ -66,7 +67,7 @@ internal fun LocalRecordsScreen(category: String, ar: Boolean, panel: Color, alp
             records.filter { (!pendingOnly || !it.completed) && (it.title.contains(search,true) || it.notes.contains(search,true) || it.workDate.contains(search,true)) }
                 .let { list -> if (trackCompletion) list.sortedWith(compareBy<LocalRecord> { it.completed }.thenByDescending { it.priority }) else list }
         }
-        Text(tr("عدد السجلات: ","Records: ") + records.size, style = MaterialTheme.typography.labelMedium)
+        Text(tr("عدد السجلات: ","Records: ") + filtered.size + " / " + records.size, style = MaterialTheme.typography.labelMedium)
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (filtered.isEmpty()) item { Text(tr("لا توجد سجلات مطابقة","No matching records")) }
             items(filtered, key = { it.id }) { record ->
@@ -95,9 +96,9 @@ internal fun LocalRecordsScreen(category: String, ar: Boolean, panel: Color, alp
         AlertDialog(onDismissRequest = { if (!busy) editing = null },
             title = { Text(if (record.id == 0L) tr("إضافة سجل","New record") else tr("تعديل سجل","Edit record")) },
             text = { Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(title, { title = it.take(160) }, label = { Text(tr("العنوان","Title")) }, singleLine = true)
+                OutlinedTextField(title, { title = it.take(160) }, label = { Text(if(equipment) tr("معرف المعدة / عنوان السجل","Equipment ID / record title") else tr("العنوان","Title")) }, singleLine = true)
                 if (scheduled) {
-                    OutlinedTextField(workDate, { workDate = it.take(10) }, label = { Text(tr("التاريخ YYYY-MM-DD","Date YYYY-MM-DD")) }, singleLine = true, isError = !validWorkDate(workDate))
+                    OutlinedTextField(workDate, { workDate = it.take(10) }, label = { Text(if(equipment) tr("تاريخ الفحص YYYY-MM-DD","Inspection date YYYY-MM-DD") else tr("التاريخ YYYY-MM-DD","Date YYYY-MM-DD")) }, singleLine = true, isError = !validWorkDate(workDate))
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         TextButton(onClick = {
                             val initial = runCatching { LocalDate.parse(workDate) }.getOrDefault(LocalDate.now())
@@ -109,7 +110,7 @@ internal fun LocalRecordsScreen(category: String, ar: Boolean, panel: Color, alp
                 if (trackCompletion) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     (0..2).forEach { p -> FilterChip(selected = priority == p, onClick = { priority = p }, label = { Text(priorityLabel(p)) }) }
                 }
-                OutlinedTextField(notes, { notes = it.take(8000) }, label = { Text(tr("الملاحظات","Notes")) }, minLines = 3, maxLines = 6)
+                OutlinedTextField(notes, { notes = it.take(8000) }, label = { Text(if(equipment) tr("الحالة والملاحظات والصيانة","Condition, notes and maintenance") else tr("الملاحظات","Notes")) }, minLines = 3, maxLines = 6)
             } },
             confirmButton = { TextButton(enabled = !busy && title.isNotBlank() && (!scheduled || validWorkDate(workDate)), onClick = {
                 val next = record.copy(title = title.trim(), notes = notes.trim(), priority = priority, workDate = workDate.trim(), updatedAt = System.currentTimeMillis())
