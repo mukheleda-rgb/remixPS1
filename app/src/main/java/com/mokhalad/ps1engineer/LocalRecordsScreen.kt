@@ -1,6 +1,10 @@
 package com.mokhalad.ps1engineer
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import android.app.DatePickerDialog
+import java.time.LocalDate
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -90,9 +94,18 @@ internal fun LocalRecordsScreen(category: String, ar: Boolean, panel: Color, alp
     editing?.let { record ->
         AlertDialog(onDismissRequest = { if (!busy) editing = null },
             title = { Text(if (record.id == 0L) tr("إضافة سجل","New record") else tr("تعديل سجل","Edit record")) },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            text = { Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(title, { title = it.take(160) }, label = { Text(tr("العنوان","Title")) }, singleLine = true)
-                if (scheduled) OutlinedTextField(workDate, { workDate = it.take(10) }, label = { Text(tr("التاريخ YYYY-MM-DD","Date YYYY-MM-DD")) }, singleLine = true, isError = !validWorkDate(workDate))
+                if (scheduled) {
+                    OutlinedTextField(workDate, { workDate = it.take(10) }, label = { Text(tr("التاريخ YYYY-MM-DD","Date YYYY-MM-DD")) }, singleLine = true, isError = !validWorkDate(workDate))
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = {
+                            val initial = runCatching { LocalDate.parse(workDate) }.getOrDefault(LocalDate.now())
+                            DatePickerDialog(context, { _, y, m, d -> workDate = LocalDate.of(y,m+1,d).toString() }, initial.year, initial.monthValue-1, initial.dayOfMonth).show()
+                        }, enabled = !busy) { Text(tr("اختيار التاريخ","Pick date")) }
+                        TextButton(onClick = { workDate = "" }, enabled = !busy) { Text(tr("مسح التاريخ","Clear date")) }
+                    }
+                }
                 if (trackCompletion) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     (0..2).forEach { p -> FilterChip(selected = priority == p, onClick = { priority = p }, label = { Text(priorityLabel(p)) }) }
                 }
