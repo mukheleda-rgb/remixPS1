@@ -40,7 +40,9 @@ internal fun LocalRecordsScreen(category: String, ar: Boolean, panel: Color, alp
     val scheduled = category == "Tasks" || category == "Shifts" || safety || equipment
     var priority by remember { mutableIntStateOf(0) }
     var workDate by remember { mutableStateOf("") }
-    var pendingOnly by remember(category) { mutableStateOf(false) }
+    var completionFilter by remember(category) { mutableIntStateOf(0) }
+    var filterDate by remember(category) { mutableStateOf("") }
+    var newestFirst by remember(category) { mutableStateOf(true) }
     fun priorityLabel(p: Int) = when(p) { 2 -> tr("عالية","High"); 1 -> tr("متوسطة","Medium"); else -> tr("عادية","Normal") }
     fun edit(record: LocalRecord) { title = record.title; notes = record.notes; priority = record.priority; workDate = record.workDate; editing = record }
     fun perform(action: suspend () -> Unit) {
@@ -62,9 +64,22 @@ internal fun LocalRecordsScreen(category: String, ar: Boolean, panel: Color, alp
         if(hint.isNotEmpty()) Text(hint,style=MaterialTheme.typography.bodySmall)
         OutlinedTextField(value = search, onValueChange = { search = it }, label = { Text(tr("بحث","Search")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Button(onClick = { edit(LocalRecord(category = category, title = "", notes = "")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(tr("إضافة سجل","Add record")) }
-        if (trackCompletion) FilterChip(selected = pendingOnly, onClick = { pendingOnly = !pendingOnly }, label = { Text(tr("غير المكتملة فقط","Pending only")) })
-        val filtered = remember(records, pendingOnly, search, category) {
-            records.filter { (!pendingOnly || !it.completed) && (it.title.contains(search,true) || it.notes.contains(search,true) || it.workDate.contains(search,true)) }
+        if (trackCompletion) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf(tr("الكل","All"),tr("مفتوحة","Open"),tr("مكتملة","Done")).forEachIndexed { i,label ->
+                FilterChip(selected=completionFilter==i,onClick={completionFilter=i},label={Text(label)})
+            }
+        }
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            if(scheduled) TextButton(onClick={
+                val initial=runCatching{LocalDate.parse(filterDate)}.getOrDefault(LocalDate.now())
+                DatePickerDialog(context,{_,y,m,d->filterDate=LocalDate.of(y,m+1,d).toString()},initial.year,initial.monthValue-1,initial.dayOfMonth).show()
+            }){Text(filterDate.ifBlank{tr("تصفية بالتاريخ","Filter date")})}
+            TextButton(onClick={newestFirst=!newestFirst}){Text(if(newestFirst)tr("الأحدث","Newest") else tr("الأقدم","Oldest"))}
+            TextButton(onClick={search="";filterDate="";completionFilter=0;newestFirst=true}){Text(tr("مسح","Reset"))}
+        }
+        val filtered = remember(records, completionFilter, filterDate, newestFirst, search, category) {
+            records.filter { (completionFilter == 0 || (completionFilter == 1 && !it.completed) || (completionFilter == 2 && it.completed)) && (filterDate.isBlank() || it.workDate == filterDate) && (it.title.contains(search,true) || it.notes.contains(search,true) || it.workDate.contains(search,true)) }
+                .let { list -> if(newestFirst) list.sortedByDescending { it.updatedAt } else list.sortedBy { it.updatedAt } }
                 .let { list -> if (trackCompletion) list.sortedWith(compareBy<LocalRecord> { it.completed }.thenByDescending { it.priority }) else list }
         }
         Text(tr("عدد السجلات: ","Records: ") + filtered.size + " / " + records.size, style = MaterialTheme.typography.labelMedium)
