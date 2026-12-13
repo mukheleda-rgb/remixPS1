@@ -18,26 +18,18 @@ import android.content.ClipboardManager
 import android.content.Context
 import kotlinx.coroutines.CancellationException
 
-internal data class ReadingCoverage(val entered:Int,val missing:Int,val invalid:Int)
-internal fun readingCoverage(values:List<Double?>):ReadingCoverage =
-    ReadingCoverage(values.count{it!=null},values.count{it==null},values.count{it!=null&&!it.isFinite()})
-
 @Composable internal fun AdvisoryScreen(ar:Boolean,date:LocalDate,modifier:Modifier=Modifier,openGuide:(Int)->Unit){
     fun tr(a:String,e:String)=if(ar)a else e
+    fun group(kind:String)=when(kind){"tank"->tr("الخزانات","Tanks");"receive"->tr("الاستلام","Receive");else->tr("الضخ","Pump")}
     val ctx=LocalContext.current
     var revision by remember{mutableIntStateOf(0)}
-    val result by produceState<Result<List<Pair<String,ReadingCoverage>>>?>(null,date,revision){
+    val result by produceState<Result<ReadingReview>?>(null,date,revision){
         value=null
         value=withContext(Dispatchers.IO){runCatching{
             val key=date.toString()
             val tank=decodeTable(ctx.getSharedPreferences("daily_web_tanks",0).getString(key,null))
             val flow=loadFlow(ctx.getSharedPreferences("daily_web_flows",0).getString(key,null))
-            val keys=WebTankMath.keys+tank.extra.keys
-            listOf(
-                "tank" to readingCoverage(tank.rows.flatMap{r->keys.map{r.levels[it]}}),
-                "receive" to readingCoverage(flow.received.flatMap{r->WebFlowMath.receive.filter{it!=flow.balanced}.map{r.values[it]}}),
-                "pump" to readingCoverage(flow.pumped.flatMap{r->WebFlowMath.pump.map{r.values[it]}})
-            )
+            reviewReadings(tank,flow)
         }}
     }
     val guide=remember{File(ctx.filesDir,"technical-guide.pdf")}
@@ -56,10 +48,10 @@ internal fun readingCoverage(values:List<Double?>):ReadingCoverage =
         val loaded=result
         if(loaded==null)CircularProgressIndicator()
         else if(loaded.isFailure)Text(tr("تعذر قراءة السجل المحلي","Unable to read local register"))
-        else loaded.getOrThrow().forEach{(kind,c)->
+        else loaded.getOrThrow().coverage.forEach{(kind,c)->
             Card(Modifier.fillMaxWidth()){
                 Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-                    Text(when(kind){"tank"->tr("الخزانات","Tanks");"receive"->tr("الاستلام","Receive");else->tr("الضخ","Pump")},style=MaterialTheme.typography.titleMedium)
+                    Text(group(kind),style=MaterialTheme.typography.titleMedium)
                     Text(tr("مدخلة: ","Entered: ")+c.entered)
                     Text(tr("فارغة: ","Missing: ")+c.missing)
                     Text(tr("غير رقمية منتهية: ","Non-finite: ")+c.invalid)
@@ -68,7 +60,23 @@ internal fun readingCoverage(values:List<Double?>):ReadingCoverage =
             }
         }
         if(loaded?.isSuccess==true){
-            val summary=remember(date,loaded,ar){dailyReviewSummary(date,loaded.getOrThrow(),ar)}
+            val review=loaded.getOrThrow()
+            var showGaps by remember(date){mutableStateOf(false)}
+            if(review.gaps.isNotEmpty()){
+                OutlinedButton(onClick={showGaps=!showGaps}){Text(
+                    if(showGaps)tr("إخفاء تفاصيل القراءات","Hide reading details")
+                    else tr("عرض القراءات الناقصة حسب الساعة","Show reading gaps by hour")
+                )}
+                if(showGaps)Card(Modifier.fillMaxWidth()){
+                    Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                        review.gaps.forEach{gap->
+                            Text("${gap.hour} · ${group(gap.kind)}: "+
+                                tr("فارغة","Missing")+" ${gap.missing} · "+tr("غير صالحة","Invalid")+" ${gap.invalid}")
+                        }
+                    }
+                }
+            }
+            val summary=remember(date,review,ar){dailyReviewSummary(date,review.coverage,ar)}
             var confirmShare by remember{mutableStateOf(false)}
             var copied by remember(summary){mutableStateOf(false)}
             Card(Modifier.fillMaxWidth()){
