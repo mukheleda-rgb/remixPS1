@@ -29,7 +29,7 @@ internal object WebFlowMath {
             val other=receive.filter{it!=pipe}.sumOf{r.values[it]?:0.0}
             val delta=keys.sumOf{k->val b=tank.rows.getOrNull(i)?.levels?.get(k);val a=tank.rows.getOrNull(i+1)?.levels?.get(k);if(a!=null&&b!=null)a-b else 0.0}
             val has=pumpSum!=0.0||other!=0.0||(computed.getOrNull(i)?.m3?.get(0)!=null&&computed.getOrNull(i+1)?.m3?.get(0)!=null)
-            if(!has)null else floor((pumpSum+delta*43-other)*100+0.5)/100
+            if(!has)null else floor((pumpSum+delta*WebTankMath.LEVEL_TO_M3_FACTOR-other)*100+0.5)/100
         }
     }
 }

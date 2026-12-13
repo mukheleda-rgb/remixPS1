@@ -26,7 +26,7 @@ private val bocBlue=Color(0xFF1D4ED8)
     val ctx=LocalContext.current
     val data=remember(date){runCatching{buildBocReport(decodeTable(ctx.getSharedPreferences("daily_web_tanks",0).getString(date.toString(),null)),loadFlow(ctx.getSharedPreferences("daily_web_flows",0).getString(date.toString(),null)))}}
     Column(modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-        Text(if(ar)"معاينة نموذج BOC المنقول من الويب — لا يمثل اعتماداً رسمياً أو تحققاً هندسياً. القيم الفارغة في ملخص الويب تظهر صفراً. وحدة المستوى في النموذج الأصلي mm، بينما جدول الإدخال الحالي يعرض cm؛ لم يتم تحويل القيمة." else "Web BOC template preview — not official certification. Missing summary values follow the original zero fallback. Original level label is mm while current input uses cm; values are not converted.",style=MaterialTheme.typography.bodySmall)
+        Text(if(ar)"معاينة نموذج BOC المنقول من الويب — لا يمثل اعتماداً رسمياً أو تحققاً هندسياً. القيم الفارغة في ملخص الويب تظهر صفراً. مستوى الخزانات معروض بالسنتيمتر كما أُدخل." else "Web BOC template preview — not official certification. Missing summary values follow the original zero fallback. Tank levels are shown in centimeters as entered.",style=MaterialTheme.typography.bodySmall)
         val report=data.getOrNull()
         ExportActions(ar,report?.let{bocExport(date,it)})
         if(report==null)Text(if(ar)"تعذر قراءة البيانات" else "Unable to load data",color=MaterialTheme.colorScheme.error)
@@ -60,15 +60,14 @@ private val bocBlue=Color(0xFF1D4ED8)
                     Row(Modifier.fillMaxWidth()){
                         Column(Modifier.weight(1.18f).border(1.dp,bocInk)){
                             BocBand("Tank Inventory Status ("+report.hour+")",bocInk)
-                            BocRow(listOf("Tank","Level (mm)*","Stock (m³)","BBL"),true)
-                            report.tanks.forEach{BocRow(listOf(it.name,bocFmt(it.level),bocFmt(it.stock),bocFmt(it.stock?.times(WebTankMath.M3_TO_BARREL))))}
+                            BocRow(listOf("Tank",BOC_LEVEL_HEADER,"Stock (m³)","BBL"),true)
+                            report.tanks.forEach{BocRow(listOf(it.name,reportNumber(it.level).ifEmpty { "—" },bocFmt(it.stock),bocFmt(it.stock?.times(WebTankMath.M3_TO_BARREL))))}
                             repeat(count-report.tanks.size){BocRow(List(4){""})}
                             BocRow(List(4){""})
                         }
                         Column(Modifier.weight(1f).border(1.dp,bocInk)){BocFlows("Receiving Records (24 Hours)","Source Location","Total Received",report.receive,count,bocGreen)}
                         Column(Modifier.weight(1f).border(1.dp,bocInk)){BocFlows("Pumping & Export Records (24 Hours)","Destination","Total Exported",report.pump,count,bocBlue)}
                     }
-                    BocText("* Original web unit label retained; input values copied without conversion. Verify unit before use.")
                     Spacer(Modifier.height(24.dp))
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(100.dp)){
                         Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally){HorizontalDivider(color=bocInk);BocText("Shift Supervisor",true);BocText("Signature / Verification")}
