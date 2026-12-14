@@ -63,22 +63,28 @@ internal object NativeExport {
         val w=if(a3)1191 else 842;val h=if(a3)842 else 595
         val pdf=PdfDocument();val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply{textSize=10f;color=Ink.BLACK}
         var pageNo=0
-        fun page(title:String,headers:List<String>,rows:List<List<String>>){
+        fun page(title:String,headers:List<String>,rows:List<List<String>>,notesPage:Boolean=false){
             val page=pdf.startPage(PdfDocument.PageInfo.Builder(w,h,++pageNo).create());val c=page.canvas
             paint.color=Ink.rgb(23,36,58);paint.textSize=16f;c.drawText(report.title.take(90),24f,28f,paint)
             paint.textSize=11f;c.drawText(title.take(110),24f,48f,paint)
             val cw=(w-48f)/headers.size.coerceAtLeast(1);val rh=22f
             fun line(values:List<String>,y:Float,head:Boolean){
                 values.forEachIndexed{i,v->val x=24f+i*cw;paint.color=if(head)Ink.rgb(224,233,243)else Ink.WHITE;c.drawRect(x,y,x+cw,y+rh,paint);paint.color=Ink.LTGRAY;paint.style=Paint.Style.STROKE;c.drawRect(x,y,x+cw,y+rh,paint);paint.style=Paint.Style.FILL;paint.color=Ink.BLACK;paint.textSize=9f
-                    val n=paint.breakText(v,true,(cw-6).coerceAtLeast(1f),null);c.drawText(v.take(n),x+3,y+14,paint)}
+                    val text=if(notesPage&&!head)v else v.take(paint.breakText(v,true,(cw-6).coerceAtLeast(1f),null));c.drawText(text,x+3,y+14,paint)}
             }
             line(headers,60f,true);rows.forEachIndexed{i,r->line(r,82f+i*rh,false)}
             paint.color=Ink.DKGRAY;paint.textSize=9f;c.drawText("Page "+pageNo+" | Legacy calculations - verify before operational use",24f,h-18f,paint);pdf.finishPage(page)
         }
         try{
             val maxCols=if(a3)14 else 10;val maxRows=((h-120)/22).coerceAtLeast(1)
-            val notes=report.notes.lines().flatMap{it.chunked(90)}
-            page("Report information",listOf("Notes"),notes.map{listOf(it)}.take(maxRows))
+            paint.textSize=9f
+            val notePages=pdfNotePages(report.notes,maxRows){line,start->
+                paint.breakText(line,start,line.length,true,w-54f,null)
+            }
+            notePages.forEachIndexed{index,rows->
+                val title=if(index==0)"Report information" else "Report information (continued)"
+                page(title,listOf("Notes"),rows.map{listOf(it)},notesPage=true)
+            }
             report.tables.forEach{t->
                 val rest=(1 until t.headers.size).toList()
                 val groups=if(rest.isEmpty())listOf(emptyList())else rest.chunked(maxCols-1)
