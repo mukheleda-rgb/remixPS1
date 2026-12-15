@@ -15,12 +15,11 @@ internal fun ReportSnapshot.details():ReportDetails {
     return ReportDetails(decodeTable(tanksJson),loadFlow(flowsJson),decodeBranches(branchesJson))
 }
 internal object ReportRestore {
-    private val stores=listOf("daily_web_tanks","daily_web_flows","daily_web_branches")
     suspend fun restore(context:Context,dao:ReportSnapshotDao,source:ReportSnapshot):LocalDate {
         source.details()
         val date=LocalDate.parse(source.reportDate)
         val key=date.toString()
-        val prefs=stores.map{context.getSharedPreferences(it,0)}
+        val prefs=dailyReadingStores.map{context.getSharedPreferences(it,0)}
         val old=prefs.map{it.getString(key,null)}
         val next=listOf(source.tanksJson,source.flowsJson,source.branchesJson)
         if(old.any{it!=null}&&old!=next){

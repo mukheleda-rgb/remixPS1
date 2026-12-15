@@ -18,6 +18,8 @@ interface ReportSnapshotDao {
     @Query("SELECT * FROM report_snapshots ORDER BY createdAt DESC, id DESC")
     fun observe():Flow<List<ReportSnapshot>>
     @Insert suspend fun insert(snapshot:ReportSnapshot)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertImported(snapshots: List<ReportSnapshot>): List<Long>
     @Delete suspend fun delete(snapshot:ReportSnapshot)
 }
 internal fun ReportSnapshot.matches(query:String):Boolean =

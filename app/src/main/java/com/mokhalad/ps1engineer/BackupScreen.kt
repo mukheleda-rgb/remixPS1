@@ -23,16 +23,18 @@ internal fun BackupScreen(ar:Boolean, modifier:Modifier=Modifier) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var pending by remember { mutableStateOf<Uri?>(null) }
-    fun run(action:suspend ()->Unit) {
+    var pendingDaily by remember { mutableStateOf<Uri?>(null) }
+    fun runWithMessage(action:suspend ()->String) {
         if(busy)return
         busy=true
         scope.launch {
-            try { withContext(Dispatchers.IO){action()}; message=tr("تمت العملية","Operation completed") }
+            try { message=withContext(Dispatchers.IO){action()} }
             catch(e:CancellationException){throw e}
             catch(e:Exception){message=tr("تعذرت العملية؛ تحقق من الملف والمساحة","Operation failed; check file and storage")}
             finally {busy=false}
         }
     }
+    fun run(action:suspend ()->Unit) = runWithMessage { action(); tr("تمت العملية","Operation completed") }
     val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){ uri ->
         if(uri!=null)run {
             val db=EngineerDatabase.get(ctx)
@@ -60,13 +62,48 @@ internal fun BackupScreen(ar:Boolean, modifier:Modifier=Modifier) {
         }
     }
     val importer=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){pending=it}
+    val dailyExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) runWithMessage {
+            val n = DailyReadingsBackup.export(ctx, uri)
+            if (n == 0) tr("لا توجد قراءات يومية لحفظها", "No daily readings to back up")
+            else tr("تصدير القراءات لعدد التواريخ: ", "Daily reading dates exported: ") + n
+        }
+    }
+    val dailyImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { pendingDaily = it }
     Column(modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
         Text(tr("نسخة محلية لقاعدة البيانات: السجلات والخزانات وقراءات الخزانات وأرشيف التقارير. لا تشمل الخلفيات أو ملفات الدليل أو القراءات غير المؤرشفة.","Local database backup: records, tanks, tank readings and report archive. Excludes backgrounds, guide files and unarchived readings."))
         Text(tr("الملف غير مشفر. احفظه في مكان مصرح وآمن.","The file is not encrypted. Store it in a secure authorized location."))
         Button(enabled=!busy,onClick={export.launch("PS1-backup.json")}){Text(tr("إنشاء نسخة احتياطية","Export backup"))}
         OutlinedButton(enabled=!busy,onClick={importer.launch(arrayOf("application/json","text/plain"))}){Text(tr("استعادة نسخة","Restore backup"))}
+        HorizontalDivider()
+        Text(tr("نسخة القراءات اليومية", "Daily readings backup"), style = MaterialTheme.typography.titleMedium)
+        Text(tr("تحفظ كل التواريخ الموجودة في جداول الخزانات والاستلام والضخ والفروع. الاستيراد يضيف النسخ إلى أرشيف التقارير فقط؛ يمكنك استعادة تاريخ تختاره من الأرشيف.",
+            "Exports all saved dates from the daily tank, receiving, pumping and branch tables. Import adds snapshots to the Report Archive; restore a date separately from the archive."))
+        Button(enabled = !busy, onClick = { dailyExport.launch("PS1-daily-readings.json") }) {
+            Text(tr("تصدير القراءات اليومية", "Export daily readings"))
+        }
+        OutlinedButton(enabled = !busy, onClick = { dailyImport.launch(arrayOf("application/json", "text/plain")) }) {
+            Text(tr("استيراد القراءات إلى الأرشيف", "Import readings to archive"))
+        }
         if(busy)CircularProgressIndicator()
         Text(message)
+    }
+    pendingDaily?.let { uri ->
+        AlertDialog(onDismissRequest = { pendingDaily = null },
+            title = { Text(tr("إضافة القراءات إلى الأرشيف؟", "Add readings to the archive?")) },
+            text = { Text(tr("لن تتغير القراءات الحالية. النسخ المستوردة سابقاً لن تتكرر.",
+                "Your current readings will not change. Previously imported snapshots will not be duplicated.")) },
+            confirmButton = { TextButton(onClick = {
+                pendingDaily = null
+                runWithMessage {
+                    val (added, skipped) = DailyReadingsBackup.importToArchive(ctx, uri) { date ->
+                        tr("قراءات مستوردة · ", "Imported readings · ") + date
+                    }
+                    tr("أضيف إلى الأرشيف: ", "Added to archive: ") + added +
+                        tr("، موجود سابقاً: ", ", already imported: ") + skipped
+                }
+            }) { Text(tr("استيراد", "Import")) } },
+            dismissButton = { TextButton(onClick = { pendingDaily = null }) { Text(tr("إلغاء", "Cancel")) } })
     }
     pending?.let { uri ->
         AlertDialog(onDismissRequest={pending=null},title={Text(tr("استبدال قاعدة البيانات؟","Replace database?"))},
