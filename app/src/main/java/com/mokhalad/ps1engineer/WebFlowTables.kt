@@ -40,25 +40,28 @@ internal fun WebFlowTables(ar:Boolean,panel:Color,accent:Color,alpha:Float,date:
     var day by remember(date){mutableStateOf(runCatching{loadFlow(prefs.getString(date.toString(),null))}.getOrElse{error=tr("تعذر فتح السجل","Unable to open register");loadFlow(null)})}
     val tank=remember(date,tankVersion){runCatching{decodeTable(tanks.getString(date.toString(),null))}.getOrElse{decodeTable(null)}}
     fun save(next:FlowDay){runCatching{prefs.edit().putString(date.toString(),encodeFlow(next)).apply();day=next}.onFailure{error=tr("تعذر تحديث البيانات","Unable to update data")}}
+    val receiveLabels = rememberColumnLabels("receive", WebFlowMath.receive)
+    val pumpLabels = rememberColumnLabels("pump", WebFlowMath.pump)
     val overrides=remember(day,tank){if(day.balanced in WebFlowMath.receive)mapOf(day.balanced to WebFlowMath.balance(day.balanced,day.received,day.pumped,tank)) else emptyMap()}
     val receive=remember(day.received,overrides){WebFlowMath.compute(day.received,WebFlowMath.receive,overrides)}
     val pump=remember(day.pumped){WebFlowMath.compute(day.pumped,WebFlowMath.pump)}
     Text(tr("النفط المستلم","Oil received"),style=MaterialTheme.typography.titleLarge)
     Text(tr("محطة الموازنة — حساب نسخة الويب غير معتمد تشغيلياً","Balancing station — legacy formula, not operationally validated"),style=MaterialTheme.typography.bodySmall)
     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-        (listOf("")+WebFlowMath.receive).forEach{k->FilterChip(day.balanced==k,{save(day.copy(balanced=k))},{Text(k.ifBlank{tr("بدون موازنة","No balancing")})})}
+        (listOf("")+WebFlowMath.receive).forEach{k->FilterChip(day.balanced==k,{save(day.copy(balanced=k))},{Text(if(k.isBlank())tr("بدون موازنة","No balancing") else receiveLabels.label(k))})}
     }
-    FlowGrid(ar,tr("جدول الاستلام","Receive table"),WebFlowMath.receive,day.received,receive,day.balanced,panel,Color(0xFF44A66B),alpha,{save(day.copy(received=it))})
+    FlowGrid(ar,tr("جدول الاستلام","Receive table"),WebFlowMath.receive,day.received,receive,day.balanced,panel,Color(0xFF44A66B),alpha,receiveLabels,{save(day.copy(received=it))})
     Text(tr("النفط المضخوخ","Oil pumped"),style=MaterialTheme.typography.titleLarge)
-    FlowGrid(ar,tr("جدول الضخ","Pump table"),WebFlowMath.pump,day.pumped,pump,"",panel,accent,alpha,{save(day.copy(pumped=it))})
+    FlowGrid(ar,tr("جدول الضخ","Pump table"),WebFlowMath.pump,day.pumped,pump,"",panel,accent,alpha,pumpLabels,{save(day.copy(pumped=it))})
     if(error.isNotBlank())AlertDialog(onDismissRequest={error=""},text={Text(error)},confirmButton={TextButton(onClick={error=""}){Text("OK")}})
 }
-@Composable private fun FlowGrid(ar:Boolean,title:String,pipes:List<String>,raw:List<WebFlowMath.Row>,computed:List<WebFlowMath.Result>,readOnly:String,panel:Color,accent:Color,alpha:Float,save:(List<WebFlowMath.Row>)->Unit){
+@Composable private fun FlowGrid(ar:Boolean,title:String,pipes:List<String>,raw:List<WebFlowMath.Row>,computed:List<WebFlowMath.Result>,readOnly:String,panel:Color,accent:Color,alpha:Float,labels:ColumnLabels,save:(List<WebFlowMath.Row>)->Unit){
     fun tr(a:String,e:String)=if(ar)a else e
     val writable=pipes.filter{it!=readOnly}
     val focus=remember(writable,raw.size){List(raw.size*writable.size){FocusRequester()}}
     val fmt=remember{NumberFormat.getNumberInstance(Locale.US).apply{maximumFractionDigits=0}}
     fun display(n:Double?)=n?.let{fmt.format(it)}?:"—"
+    var renameColumn by remember { mutableStateOf<String?>(null) }
     var clip by remember{mutableStateOf<Map<String,Double?>?>(null)}
     var clear by remember{mutableStateOf(false)}
     fun replace(i:Int,row:WebFlowMath.Row){save(raw.mapIndexed{j,r->if(i==j)row else r})}
@@ -76,7 +79,7 @@ internal fun WebFlowTables(ar:Boolean,panel:Color,accent:Color,alpha:Float,date:
                 }
                 Column(Modifier.weight(1f).horizontalScroll(rememberScrollState())){
                     Row{
-                        pipes.forEach{k->Column{Cell(k,178,32,accent);Row{Cell("2HR",100,32,accent);Cell("ACC",78,32,accent)}}}
+                        pipes.forEach{k->Column{Cell(labels.label(k),178,32,accent){renameColumn=k};Row{Cell("2HR",100,32,accent);Cell("ACC",78,32,accent)}}}
                         Cell(tr("إجراءات","Actions"),174,64,accent)
                     }
                     computed.forEachIndexed{i,r->
@@ -111,5 +114,6 @@ internal fun WebFlowTables(ar:Boolean,panel:Color,accent:Color,alpha:Float,date:
             Text(tr("المجموع الكلي","Grand total")+" = "+display(total)+" M³ · "+display(total*WebTankMath.M3_TO_BARREL)+" BBL",color=accent,style=MaterialTheme.typography.titleSmall)
         }
     }
+    renameColumn?.let { key -> RenameTableColumn(ar, key, labels) { renameColumn = null } }
     if(clear)AlertDialog(onDismissRequest={clear=false},title={Text(tr("مسح جميع القراءات؟","Clear all readings?"))},confirmButton={TextButton(onClick={save(raw.map{it.copy(values=emptyMap())});clear=false}){Text(tr("تأكيد","Confirm"))}},dismissButton={TextButton(onClick={clear=false}){Text(tr("إلغاء","Cancel"))}})
 }

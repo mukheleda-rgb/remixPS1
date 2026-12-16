@@ -54,6 +54,8 @@ internal fun WebTankTable(ar:Boolean,panel:Color,accent:Color,alpha:Float,date:L
     var clipboard by remember{mutableStateOf<Map<String,Double?>?>(null)}
     var confirm by remember{mutableStateOf<(() -> Unit)?>(null)}
     val keys=WebTankMath.keys+table.extra.keys
+    val labels = rememberColumnLabels("tank", keys)
+    var renameColumn by remember { mutableStateOf<String?>(null) }
     val shown=if(filter in keys)listOf(filter) else keys
     val focus=remember(date,shown,table.rows.size){ List(table.rows.size*shown.size){androidx.compose.ui.focus.FocusRequester()} }
     val computed=remember(table){WebTankMath.compute(table.rows,table.extra.keys.toList(),table.extra.values.sum())}
@@ -66,7 +68,7 @@ internal fun WebTankTable(ar:Boolean,panel:Color,accent:Color,alpha:Float,date:L
             Text(tr("معادلات نسخة الويب كما هي — غير معتمدة تشغيلياً بعد","Legacy web equations — not yet operationally validated"),style=MaterialTheme.typography.bodySmall)
             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
                 FilterChip(filter=="",{filter=""},{Text(tr("الكل","All"))})
-                keys.forEach{k->FilterChip(filter==k,{filter=k},{Text(k)})}
+                keys.forEach{k->FilterChip(filter==k,{filter=k},{Text(labels.label(k))})}
             }
             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
                 OutlinedButton(onClick={tankName="";bonus="";addTank=true}){Text(tr("إضافة خزان","Add tank"))}
@@ -85,7 +87,7 @@ internal fun WebTankTable(ar:Boolean,panel:Color,accent:Color,alpha:Float,date:L
                 }
                 Column(Modifier.weight(1f).horizontalScroll(rememberScrollState())){
                     Row {
-                        shown.forEach{k->Column{Cell(k,156,32,accent);Row{Cell(tr("مستوى","Level"),88,32,accent);Cell(tr("فرق","Diff"),68,32,accent)}}}
+                        shown.forEach{k->Column{Cell(labels.label(k),156,32,accent){renameColumn=k};Row{Cell(tr("مستوى","Level"),88,32,accent);Cell(tr("فرق","Diff"),68,32,accent)}}}
                         listOf("BBL","M³").forEach{u->Column{Cell(u,440,32,accent);Row{listOf(tr("الكلي","Total"),tr("غير متاح","Unavailable"),tr("المتاح","Available"),tr("الفراغ","Free")).forEach{Cell(it,110,32,accent)}}}}
                         Cell(tr("إجراءات","Actions"),232,64,accent)
                     }
@@ -118,13 +120,20 @@ internal fun WebTankTable(ar:Boolean,panel:Color,accent:Color,alpha:Float,date:L
             }
         }
     }
+    renameColumn?.let { key -> RenameTableColumn(ar, key, labels) { renameColumn = null } }
     if(addTank){
         val name=tankName.trim().uppercase(Locale.ROOT)
         val capacity=parseNumber(bonus)
         AlertDialog(onDismissRequest={addTank=false},title={Text(tr("إضافة خزان","Add tank"))},text={Column{
             OutlinedTextField(tankName,{tankName=it.take(40)},label={Text(tr("رمز الخزان","Tank code"))})
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(WebTankMath.CAPACITY_PER_EXTRA_TANK_ALT_M3, WebTankMath.CAPACITY_PER_EXTRA_TANK_M3).forEach {
+                    val choice = it.toInt().toString()
+                    FilterChip(bonus == choice, { bonus = choice }, { Text(if(ar) "$choice م³" else "$choice m³") })
+                }
+            }
             OutlinedTextField(bonus,{bonus=it.take(20)},label={Text(tr("الطاقة الإضافية م³","Bonus capacity m³"))},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
-        }},confirmButton={TextButton(enabled=name.isNotBlank()&&name !in keys&&(bonus.isBlank()||capacity!=null&&capacity>=0),onClick={save(table.copy(extra=table.extra+(name to (capacity?:0.0))));addTank=false}){Text(tr("إضافة","Add"))}},dismissButton={TextButton(onClick={addTank=false}){Text(tr("إلغاء","Cancel"))}})
+        }},confirmButton={TextButton(enabled=name.isNotBlank()&&name !in keys&&(bonus.isBlank()||capacity!=null&&capacity.isFinite()&&capacity>=0),onClick={save(table.copy(extra=table.extra+(name to (capacity?:0.0))));addTank=false}){Text(tr("إضافة","Add"))}},dismissButton={TextButton(onClick={addTank=false}){Text(tr("إلغاء","Cancel"))}})
     }
     confirm?.let{action->AlertDialog(onDismissRequest={confirm=null},title={Text(tr("تأكيد المسح أو الحذف؟","Confirm removal?"))},confirmButton={TextButton(onClick={confirm=null;action()}){Text(tr("تأكيد","Confirm"))}},dismissButton={TextButton(onClick={confirm=null}){Text(tr("إلغاء","Cancel"))}})}
     if(error.isNotBlank())AlertDialog(onDismissRequest={error=""},text={Text(error)},confirmButton={TextButton(onClick={error=""}){Text("OK")}})
