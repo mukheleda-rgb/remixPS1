@@ -12,3 +12,7 @@
 
 # PDFBox's AAR already supplies consumer rules for reflective security handlers.
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+
+# Optional JPEG 2000 decoder is not included in the Debug build either.
+# PDFBox checks its presence before use and reports missing image support if needed.
+-dontwarn com.gemalto.jp2.JP2Decoder
