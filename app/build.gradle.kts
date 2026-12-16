@@ -4,6 +4,16 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.kapt")
 }
+val optimizedSplits = providers.gradleProperty("phoneSplits").map(String::toBoolean).orElse(false)
+val includeEmulatorAbi = providers.gradleProperty("smokeAbi").map(String::toBoolean).orElse(false)
+val keyPath = providers.environmentVariable("KEYSTORE_PATH").orNull?.takeIf(String::isNotBlank)
+val signingPassword = providers.environmentVariable("KEYSTORE_PASSWORD").orNull?.takeIf(String::isNotBlank)
+val signingAlias = providers.environmentVariable("KEY_ALIAS").orNull?.takeIf(String::isNotBlank)
+val aliasPassword = providers.environmentVariable("KEY_PASSWORD").orNull?.takeIf(String::isNotBlank)
+val signing = listOf(keyPath, signingPassword, signingAlias, aliasPassword)
+val canSign = signing.all { it != null }
+require(canSign || signing.all { it == null }) { "Supply all four signing values, or omit them for QA." }
+
 android {
     namespace = "com.mokhalad.ps1engineer"
     compileSdk = 35
@@ -11,16 +21,50 @@ android {
         applicationId = "com.mokhalad.ps1engineer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 46
-        versionName = "0.30.0"
+        versionCode = 47
+        versionName = "0.31.0"
     }
     buildFeatures { compose = true }
+    splits {
+        abi {
+            isEnable = optimizedSplits.get()
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            if (includeEmulatorAbi.get()) include("x86_64")
+            isUniversalApk = false
+        }
+    }
+    signingConfigs {
+        if (canSign) create("release") {
+            storeFile = file(requireNotNull(keyPath)).also { require(it.isFile) { "Missing release key file." } }
+            storePassword = requireNotNull(signingPassword)
+            keyAlias = requireNotNull(signingAlias)
+            keyPassword = requireNotNull(aliasPassword)
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (canSign) signingConfig = signingConfigs.getByName("release")
+        }
+        create("qa") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
 }
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { variant -> variant.enable = canSign }
+}
+
 dependencies {
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")

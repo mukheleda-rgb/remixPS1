@@ -5,25 +5,178 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ps1-native-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      variant: ${{ steps.verify.outputs.variant }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           gradle-version: '8.9'
-      - uses: android-actions/setup-android@v3
+          cache-read-only: ${{ github.ref != 'refs/heads/native-android' }}
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: "platform-tools platforms;android-35 build-tools;35.0.0"
-      - name: Build native APK
+      - name: Unit tests and universal Debug
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
-      - uses: actions/upload-artifact@v4
+      - name: Build with managed production signing when configured
+        id: release
+        if: github.ref == 'refs/heads/native-android'
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$KEYSTORE_B64" =~ [^[:space:]] || ! "$KEYSTORE_PASSWORD" =~ [^[:space:]] || \
+                ! "$KEY_ALIAS" =~ [^[:space:]] || ! "$KEY_PASSWORD" =~ [^[:space:]] ]]; then
+            exit 0
+          fi
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/ps1-signing.XXXXXXXX.jks")
+          trap 'rm -f -- "$key"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$key"
+          test -s "$key"
+          unset KEYSTORE_B64
+          KEYSTORE_PATH="$key" gradle --no-daemon --no-configuration-cache -PphoneSplits=true :app:assembleRelease
+          echo 'built=true' >> "$GITHUB_OUTPUT"
+      - name: Build optimized QA APKs without a production key
+        if: steps.release.outputs.built != 'true'
+        run: |
+          echo '::warning::No eligible release key; QA is debug-signed and is not a production update.'
+          gradle --no-daemon -PphoneSplits=true -PsmokeAbi=true :app:assembleQa
+      - name: Verify signing, split architectures, bundled files and size
+        id: verify
+        env:
+          PRODUCTION: ${{ steps.release.outputs.built }}
+        run: |
+          set -euo pipefail
+          variant=qa
+          if [[ "$PRODUCTION" == 'true' ]]; then variant=release; fi
+          echo "variant=$variant" >> "$GITHUB_OUTPUT"
+          cert() {
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$1" \
+              | awk '/^Signer #1 certificate SHA-256 digest: / { print $NF }'
+          }
+          mkdir -p apk-output
+          debug=app/build/outputs/apk/debug/app-debug.apk
+          debug_cert=$(cert "$debug")
+          debug_bytes=$(stat -c %s "$debug")
+          [[ "$debug_cert" =~ ^[[:xdigit:]]{64}$ ]]
+          printf 'Universal Debug: %s bytes\n' "$debug_bytes" >> "$GITHUB_STEP_SUMMARY"
+          archs=(arm64-v8a armeabi-v7a)
+          if [[ "$variant" == qa ]]; then archs+=(x86_64); fi
+          split_cert=
+          for abi in "${archs[@]}"; do
+            apk="app/build/outputs/apk/$variant/app-$abi-$variant.apk"
+            digest=$(cert "$apk")
+            [[ "$digest" =~ ^[[:xdigit:]]{64}$ ]]
+            split_cert=${split_cert:-$digest}
+            [[ "$digest" == "$split_cert" ]]
+            if [[ "$variant" == qa ]]; then
+              [[ "$digest" == "$debug_cert" ]]
+            else
+              [[ "$digest" != "$debug_cert" ]]
+            fi
+            python3 - "$apk" "$abi" <<'PY'
+          import json
+          import sys
+          import zipfile
+          from pathlib import Path
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              paths = set(apk.namelist())
+              abis = {p.split('/')[1] for p in paths if p.startswith('lib/') and p.endswith('.so')}
+              assert abis == {sys.argv[2]}, abis
+              for name in ('diagram.pdf', 'technical_guide.pdf', 'valves_seed.json'):
+                  assert apk.read('assets/' + name) == Path('app/src/main/assets', name).read_bytes(), name
+              assert len(json.loads(apk.read('assets/valves_seed.json'))) == 144
+          PY
+            bytes=$(stat -c %s "$apk")
+            [[ "$bytes" -lt "$debug_bytes" ]]
+            cp "$apk" "apk-output/PS1-v0.31.0-$abi-$variant.apk"
+            printf '%s %s: %s bytes, signer %s\n' "$abi" "$variant" "$bytes" "$digest" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Clean temporary signing files
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP"/ps1-signing.*.jks
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: PS1-Native-debug
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: PS1-Native-optimized
+          path: apk-output/*.apk
+          if-no-files-found: error
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: "platform-tools emulator system-images;android-35;google_apis;x86_64"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: PS1-Native-debug
+          path: smoke-input/debug
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: PS1-Native-optimized
+          path: smoke-input/optimized
+      - name: Smoke test the APK with Android 35
+        env:
+          VARIANT: ${{ needs.build.outputs.variant }}
+        run: |
+          set -euo pipefail
+          sudo chmod a+rw /dev/kvm
+          echo no | avdmanager create avd -n PS1Smoke -k 'system-images;android-35;google_apis;x86_64' --force
+          "$ANDROID_HOME/emulator/emulator" -avd PS1Smoke -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect >"$RUNNER_TEMP/ps1-emulator.log" 2>&1 &
+          pid=$!
+          trap 'adb logcat -d -t 300 > "$RUNNER_TEMP/ps1-logcat.txt" || true; adb emu kill || true' EXIT
+          for attempt in {1..80}; do
+            if ! kill -0 "$pid" 2>/dev/null; then tail -n 70 "$RUNNER_TEMP/ps1-emulator.log"; exit 1; fi
+            if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; then break; fi
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell wm size 1080x1920
+          adb shell wm density 360
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          apk=smoke-input/debug/app-debug.apk
+          if [[ "$VARIANT" == qa ]]; then apk=smoke-input/optimized/PS1-v0.31.0-x86_64-qa.apk; fi
+          adb install "$apk"
+          python3 qa/release/smoke.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: PS1-smoke-diagnostics
+          path: |
+            ${{ runner.temp }}/ps1-emulator.log
+            ${{ runner.temp }}/ps1-logcat.txt
+          if-no-files-found: ignore
