@@ -303,7 +303,7 @@ internal fun DiagramScreen(
         if (!guide || !searchOpen || submitted.isBlank() || file == null) return@produceState
         value = withContext(Dispatchers.IO) {
             try {
-                Result.success(searchGuide(context, file, submitted, aliases = !override))
+                Result.success(searchGuideDetailed(context, file, submitted, aliases = !override))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

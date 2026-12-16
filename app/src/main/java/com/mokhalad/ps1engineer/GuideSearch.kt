@@ -56,7 +56,7 @@ internal fun guideSnippet(text: String, terms: List<String>): String? {
     return (if (start > 0) "…" else "") + full.substring(start, end) + (if (end < full.length) "…" else "")
 }
 
-internal suspend fun searchGuide(context: Context, file: File, query: String, aliases: Boolean): GuideResults {
+internal suspend fun searchGuideDetailed(context: Context, file: File, query: String, aliases: Boolean): GuideResults {
     PDFBoxResourceLoader.init(context.applicationContext)
     val terms = guideQueryTerms(query, aliases)
     require(terms.isNotEmpty())
@@ -77,4 +77,10 @@ internal suspend fun searchGuide(context: Context, file: File, query: String, al
         }
     }
     return GuideResults(hits, hasText)
+}
+
+// Keep the advisory screen's page-only local guide search contract.
+internal suspend fun searchGuide(context: Context, file: File, query: String): Pair<List<Int>, Boolean> {
+    val result = searchGuideDetailed(context, file, query, aliases = false)
+    return result.matches.map { it.page } to result.hasText
 }
