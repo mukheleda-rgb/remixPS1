@@ -35,7 +35,7 @@ private fun stateNotice(tr: ValveLabels) = tr(
 )
 
 @Composable
-internal fun ValveRegister(ar: Boolean, modifier: Modifier = Modifier, locate: (Int) -> Unit) {
+internal fun ValveRegister(ar: Boolean, modifier: Modifier = Modifier, locate: (ValveEntry) -> Unit) {
     val tr: ValveLabels = { a, e -> if (ar) a else e }
     val context = LocalContext.current
     val store = remember(context) { ValveStore(context) }
@@ -52,7 +52,6 @@ internal fun ValveRegister(ar: Boolean, modifier: Modifier = Modifier, locate: (
     var deleting by remember { mutableStateOf<ValveEntry?>(null) }
     var quickState by remember { mutableStateOf<ValveEntry?>(null) }
     var restoring by remember { mutableStateOf(false) }
-    var unlocated by remember { mutableStateOf<ValveEntry?>(null) }
 
     LaunchedEffect(store, reload) {
         busy = true
@@ -161,7 +160,7 @@ internal fun ValveRegister(ar: Boolean, modifier: Modifier = Modifier, locate: (
                             edit = { editing = valve },
                             delete = { deleting = valve },
                             update = { quickState = valve },
-                            locate = { if (valve.page > 0) locate(valve.page) else unlocated = valve },
+                            locate = { locate(valve) },
                         )
                     }
                     if (shown.isNotEmpty()) {
@@ -227,16 +226,7 @@ internal fun ValveRegister(ar: Boolean, modifier: Modifier = Modifier, locate: (
             })
         }
     }
-    unlocated?.let {
-        AlertDialog(
-            onDismissRequest = { unlocated = null },
-            title = { Text(tr("لا توجد صفحة محددة", "No linked diagram page")) },
-            text = {
-                Text(tr("يمكنك إدخال رقم صفحة من تعديل السجل.", "You can enter a page by editing this record."))
-            },
-            confirmButton = { TextButton(onClick = { unlocated = null }) { Text(tr("حسناً", "OK")) } },
-        )
-    }
+
 }
 
 @Composable
