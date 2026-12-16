@@ -123,11 +123,16 @@ internal fun DiagramScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val local = remember(guide) { File(context.filesDir, if (guide) "technical-guide.pdf" else "diagram-override.pdf") }
-    var override by remember(guide) { mutableStateOf(local.isFile) }
+    val readerPrefs = remember(context) { context.getSharedPreferences("local_pdf_viewer", android.content.Context.MODE_PRIVATE) }
+    val pageKey = if (guide) "guide_page" else "diagram_page"
+    val startingPage = remember(guide, initialPage) {
+        (if (initialPage > 0) initialPage - 1 else readerPrefs.getInt(pageKey, 0)).coerceAtLeast(0)
+    }
+    var override by remember(guide) { mutableStateOf(local.isFile && (!guide || !readerPrefs.getBoolean("use_bundled_guide", false))) }
     var importing by remember { mutableStateOf(false) }
     var importError by remember { mutableStateOf("") }
     var revision by remember { mutableIntStateOf(0) }
-    var page by rememberSaveable(guide, initialPage, locate?.query) { mutableIntStateOf((initialPage - 1).coerceAtLeast(0)) }
+    var page by rememberSaveable(guide, initialPage, locate?.query) { mutableIntStateOf(startingPage) }
     var source by remember { mutableStateOf<File?>(null) }
     var sourceError by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<PdfPreview?>(null) }
@@ -150,6 +155,7 @@ internal fun DiagramScreen(
                         }
                     }
                     override = true
+                    if (guide) readerPrefs.edit().putBoolean("use_bundled_guide", false).apply()
                     page = 0
                     revision++
                 } catch (e: CancellationException) {
@@ -172,10 +178,11 @@ internal fun DiagramScreen(
             source = withContext(Dispatchers.IO) {
                 when {
                     override -> local
-                    guide -> null
                     else -> {
-                        val bundled = File(context.cacheDir, "bundled-diagram-v2.pdf")
-                        if (!bundled.isFile) installLocalPdf(bundled, { context.assets.open("diagram.pdf") }) { file ->
+                        val asset = if (guide) "technical_guide.pdf" else "diagram.pdf"
+                        val cacheName = if (guide) "bundled-technical-guide-v1.pdf" else "bundled-diagram-v2.pdf"
+                        val bundled = File(context.cacheDir, cacheName)
+                        if (!bundled.isFile) installLocalPdf(bundled, { context.assets.open(asset) }) { file ->
                             openPsPdf(file).use { require(it.pageCount > 0) }
                         }
                         bundled
@@ -201,6 +208,7 @@ internal fun DiagramScreen(
             count = result.count
             if (page != result.page) page = result.page
             preview = result
+            readerPrefs.edit().putInt(pageKey, result.page).apply()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -289,13 +297,13 @@ internal fun DiagramScreen(
         }
     }
 
-    val guideMatches by produceState<Result<Pair<List<Int>, Boolean>>?>(null, source, submitted, searchOpen, revision) {
+    val guideMatches by produceState<Result<GuideResults>?>(null, source, submitted, searchOpen, revision) {
         value = null
         val file = source
         if (!guide || !searchOpen || submitted.isBlank() || file == null) return@produceState
         value = withContext(Dispatchers.IO) {
             try {
-                Result.success(searchGuide(context, file, submitted))
+                Result.success(searchGuide(context, file, submitted, aliases = !override))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -321,9 +329,12 @@ internal fun DiagramScreen(
                             Text(if (hasText) tr("الصفحات المطابقة: ", "Matching pages: ") + pages.size
                                 else tr("لا توجد طبقة نصية قابلة للبحث", "No searchable text layer"))
                             LazyColumn(Modifier.heightIn(max = 220.dp)) {
-                                itemsIndexed(pages) { _, number ->
-                                    TextButton(onClick = { page = number - 1; searchOpen = false }) {
-                                        Text(tr("صفحة ", "Page ") + number)
+                                itemsIndexed(pages) { _, hit ->
+                                    TextButton(onClick = { page = hit.page - 1; searchOpen = false }) {
+                                        Column {
+                                            Text(tr("صفحة ", "Page ") + hit.page)
+                                            Text(hit.snippet, style = MaterialTheme.typography.bodySmall)
+                                        }
                                     }
                                 }
                             }
@@ -360,21 +371,30 @@ internal fun DiagramScreen(
         )
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             TextButton(enabled = !importing, onClick = { picker.launch(arrayOf("application/pdf")) }) {
-                Text(if (guide) tr("استيراد الدليل PDF", "Import guide PDF") else tr("استبدال المخطط PDF", "Replace diagram PDF"))
+                Text(if (guide) tr("استبدال الدليل PDF", "Replace guide PDF") else tr("استبدال المخطط PDF", "Replace diagram PDF"))
             }
-            if (!guide && override) {
+            if (override) {
                 TextButton(enabled = !importing, onClick = {
                     importing = true
                     scope.launch {
-                        val removed = withContext(Dispatchers.IO) { !local.exists() || local.delete() }
+                        val removed = guide || withContext(Dispatchers.IO) { !local.exists() || local.delete() }
                         if (removed) {
                             override = false
+                            if (guide) readerPrefs.edit().putBoolean("use_bundled_guide", true).apply()
                             page = 0
                             revision++
                         } else importError = tr("تعذر الرجوع للأصلي", "Unable to restore original")
                         importing = false
                     }
-                }) { Text(tr("المخطط الأصلي", "Original diagram")) }
+                }) { Text(if (guide) tr("الدليل المضمّن", "Bundled guide") else tr("المخطط الأصلي", "Original diagram")) }
+            }
+            if (guide && !override && local.isFile) {
+                TextButton(enabled = !importing, onClick = {
+                    readerPrefs.edit().putBoolean("use_bundled_guide", false).apply()
+                    override = true
+                    page = 0
+                    revision++
+                }) { Text(tr("عرض الدليل المستورد", "Open imported guide")) }
             }
             if (guide && source != null) {
                 TextButton(enabled = !importing, onClick = { submitted = ""; searchOpen = true }) {
@@ -382,6 +402,7 @@ internal fun DiagramScreen(
                 }
             }
         }
+        if (guide) GuideCopyActions(ar, source, importing) { importError = it }
         if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (!guide) {
             if (!override) {
@@ -470,10 +491,9 @@ internal fun DiagramScreen(
                     drawRect(Color(0xCC9C5200), start, box, style = Stroke(if (mark == active) 2.5f else 1f))
                 }
             }
-        } else if (!sourceError && !pageError && (!guide || source != null)) {
+        } else if (!sourceError && !pageError) {
             CircularProgressIndicator()
-        } else if (guide && !override) {
-            Text(tr("استورد نسخة PDF من دليلك الفني.", "Import a PDF copy of your technical guide."))
+
         }
     }
 }

@@ -87,9 +87,9 @@ private fun EngineerApp(exit:()->Unit) {
     var section by remember { mutableStateOf<Section?>(null) }
     var parentSection by remember { mutableStateOf<Section?>(null) }
     fun closeSection(){section=parentSection;parentSection=null}
-    var diagramPage by remember { mutableIntStateOf(1) }
+    var diagramPage by remember { mutableIntStateOf(0) }
     var diagramLocate by remember { mutableStateOf<DiagramLocate?>(null) }
-    var guidePage by remember { mutableIntStateOf(1) }
+    var guidePage by remember { mutableIntStateOf(0) }
     var settingsOpen by remember { mutableStateOf(false) }
     var returnToSettings by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
@@ -165,9 +165,9 @@ private fun EngineerApp(exit:()->Unit) {
                             } else if (section!!.en == "AI assistant") {
                                 AdvisoryScreen(ar,reportDate,Modifier.weight(1f).fillMaxWidth()){page->parentSection=section;guidePage=page;section=Section("الدليل الفني","Technical guide","▣")}
                             } else if (section!!.en == "Technical guide") {
-                                DiagramScreen(ar,guidePage,Modifier.weight(1f).fillMaxWidth(),guide=true)
+                                DiagramWorkspace(ar, Modifier.weight(1f).fillMaxWidth(), startWithGuide = true, initialPage = guidePage)
                             } else if (section!!.en == "Diagrams") {
-                                DiagramScreen(ar, diagramPage, Modifier.weight(1f).fillMaxWidth(), locate = diagramLocate)
+                                DiagramWorkspace(ar, Modifier.weight(1f).fillMaxWidth(), initialPage = diagramPage, locate = diagramLocate)
                             } else if (section!!.en == "Valves") {
                                 ValveRegister(ar, Modifier.weight(1f).fillMaxWidth()) { valve ->
                                     parentSection = section
@@ -225,7 +225,7 @@ private fun EngineerApp(exit:()->Unit) {
                                         when(page){
                                             0 -> StationDashboard(ar,panel,accent,if(transparent)alpha else 1f,grid,reportDate,{changeDate(it)},{section=it},{scope.launch{pager.animateScrollToPage(1)}})
                                             1 -> ReadingOverview(ar,panel,accent,if(transparent)alpha else 1f,reportDate,{changeDate(it)},{section=it},pager.settledPage==1&&!pager.isScrollInProgress)
-                                            2 -> StationLinks(ar,listOf(Section("المخططات الفنية","Diagrams","⌘"),Section("الدليل الفني","Technical guide","▣"),Section("المساعد الاستشاري","AI assistant","✦")),accent,panel,if(transparent)alpha else 1f,{diagramLocate=null;section=it})
+                                            2 -> StationLinks(ar,listOf(Section("المخططات الفنية","Diagrams","⌘"),Section("الدليل الفني","Technical guide","▣"),Section("المساعد الاستشاري","AI assistant","✦")),accent,panel,if(transparent)alpha else 1f,{diagramLocate=null;diagramPage=0;guidePage=0;section=it})
                                             3 -> StationLinks(ar,listOf(Section("سجل الصمامات","Valves","◇"),Section("المضخات","Pumps","◉"),Section("التوربينات","Turbines","✳"),Section("المنظومات المساندة","Auxiliary systems","⊕")),accent,panel,if(transparent)alpha else 1f,{section=it})
                                             else -> StationLinks(ar,listOf(Section("إدارة المهام","Tasks","✓"),Section("تسليم واستلام المناوبة","Shifts","◷"),Section("التنبيهات","Alerts","!"),Section("السلامة","Safety","△")),accent,panel,if(transparent)alpha else 1f,{section=it})
                                         }
