@@ -1,0 +1,1442 @@
+[
+ {
+  "id": "38",
+  "name": "38",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "الضخ للخط من الهيدر الاول",
+  "page": 3
+ },
+ {
+  "id": "39",
+  "name": "39",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "الضخ للخط من الهيدر الثاني",
+  "page": 3
+ },
+ {
+  "id": "40",
+  "name": "40",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "سحب TP6",
+  "page": 3
+ },
+ {
+  "id": "41",
+  "name": "41",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "سحب TP6",
+  "page": 3
+ },
+ {
+  "id": "42",
+  "name": "42",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "سحب TP7",
+  "page": 3
+ },
+ {
+  "id": "43",
+  "name": "43",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "سحب TP7",
+  "page": 3
+ },
+ {
+  "id": "44",
+  "name": "44",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "سحب TP8",
+  "page": 3
+ },
+ {
+  "id": "45",
+  "name": "45",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "سحب TP8",
+  "page": 3
+ },
+ {
+  "id": "47",
+  "name": "47",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "دفع TP6",
+  "page": 3
+ },
+ {
+  "id": "49",
+  "name": "49",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "دفع TP7",
+  "page": 3
+ },
+ {
+  "id": "51",
+  "name": "51",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "دفع TP8",
+  "page": 3
+ },
+ {
+  "id": "85",
+  "name": "85",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "عطل ميكانيكي",
+  "status": "closed",
+  "notes": "تدوير TP6",
+  "page": 3
+ },
+ {
+  "id": "87",
+  "name": "87",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "تدوير TP7",
+  "page": 3
+ },
+ {
+  "id": "89",
+  "name": "89",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "تدوير TP8",
+  "page": 3
+ },
+ {
+  "id": "A01",
+  "name": "A01",
+  "area": "التوربينات الجديدة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "سحب TP9",
+  "page": 3
+ },
+ {
+  "id": "A02",
+  "name": "A02",
+  "area": "التوربينات الجديدة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "سحب TP9",
+  "page": 3
+ },
+ {
+  "id": "A03",
+  "name": "A03",
+  "area": "التوربينات الجديدة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "دفع TP9",
+  "page": 3
+ },
+ {
+  "id": "A04",
+  "name": "A04",
+  "area": "التوربينات الجديدة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "تدوير TP9",
+  "page": 3
+ },
+ {
+  "id": "B01",
+  "name": "B01",
+  "area": "التوربينات الجديدة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "سحب TP10",
+  "page": 3
+ },
+ {
+  "id": "B02",
+  "name": "B02",
+  "area": "التوربينات الجديدة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "سحب TP10",
+  "page": 3
+ },
+ {
+  "id": "B03",
+  "name": "B03",
+  "area": "التوربينات الجديدة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "دفع TP10",
+  "page": 3
+ },
+ {
+  "id": "B04",
+  "name": "B04",
+  "area": "التوربينات الجديدة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "تدوير TP10",
+  "page": 3
+ },
+ {
+  "id": "C01",
+  "name": "C01",
+  "area": "التوربينات الجديدة",
+  "type": "كهربائي",
+  "condition": "عاطل ميكانيكي",
+  "status": "closed",
+  "notes": "الضخ باتجاه الخط الستراتيجي",
+  "page": 3
+ },
+ {
+  "id": "C02",
+  "name": "C02",
+  "area": "التوربينات الجديدة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "صمام قطع بين دفع TP9 و TP10",
+  "page": 3
+ },
+ {
+  "id": "C03",
+  "name": "C03",
+  "area": "التوربينات الجديدة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "الضخ باتجاه الميناء",
+  "page": 3
+ },
+ {
+  "id": "C04",
+  "name": "C04",
+  "area": "التوربينات الجديدة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "الصمام الثاني لتدوير TP9",
+  "page": 3
+ },
+ {
+  "id": "C05",
+  "name": "C05",
+  "area": "التوربينات الجديدة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "الصمام الثاني لتدوير TP10",
+  "page": 3
+ },
+ {
+  "id": "R1_Val",
+  "name": "R1",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "عطل ميكانيكي",
+  "status": "closed",
+  "notes": "الضخ باتجاه الخط الستراتيجي",
+  "page": 3
+ },
+ {
+  "id": "82",
+  "name": "82",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "صمام قطع بين دفع TP6 و TP7",
+  "page": 3
+ },
+ {
+  "id": "83",
+  "name": "83",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "صمام قطع بين دفع TP7 و TP8",
+  "page": 3
+ },
+ {
+  "id": "90",
+  "name": "90",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "معزول/لايوجد مشغل",
+  "status": "closed",
+  "notes": "تدوير للتوربينات القديمة",
+  "page": 3
+ },
+ {
+  "id": "91",
+  "name": "91",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "تدوير للتوربينات القديمة",
+  "page": 3
+ },
+ {
+  "id": "150",
+  "name": "150",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "جاهز Local",
+  "status": "open",
+  "notes": "ربط بين الهيدر الاول وخط المعجل",
+  "page": 3
+ },
+ {
+  "id": "151",
+  "name": "151",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "جاهز Local",
+  "status": "open",
+  "notes": "ربط بين الهيدر الثاني وخط المعجل",
+  "page": 3
+ },
+ {
+  "id": "152",
+  "name": "152",
+  "area": "التوربينات القديمة",
+  "type": "كهربائي",
+  "condition": "جاهز Local",
+  "status": "open",
+  "notes": "ربط خط المعجل بانبوب الامان",
+  "page": 3
+ },
+ {
+  "id": "153",
+  "name": "153",
+  "area": "التوربينات القديمة",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "ربط بين الهيدر الثاني وخط المعجل",
+  "page": 3
+ },
+ {
+  "id": "154",
+  "name": "154",
+  "area": "التوربينات القديمة",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "ربط بين الهيدر الاول وخط المعجل",
+  "page": 3
+ },
+ {
+  "id": "155",
+  "name": "155",
+  "area": "التوربينات القديمة",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الضخ للميناء من الهيدرات على انبوب المعجل",
+  "page": 3
+ },
+ {
+  "id": "156",
+  "name": "156",
+  "area": "التوربينات القديمة",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "ربط خط المعجل بانبوب الامان",
+  "page": 3
+ },
+ {
+  "id": "8",
+  "name": "8",
+  "area": "BP1",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "سحب BP1",
+  "page": 0
+ },
+ {
+  "id": "14_BP1",
+  "name": "14",
+  "area": "BP1",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "دفع BP1",
+  "page": 0
+ },
+ {
+  "id": "96",
+  "name": "96",
+  "area": "BP1",
+  "type": "كهربائي",
+  "condition": "عطل المشغل تم وضع قفل",
+  "status": "closed",
+  "notes": "تدوير BP1",
+  "page": 0
+ },
+ {
+  "id": "15",
+  "name": "15",
+  "area": "BP1",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "تدوير النفط من خزان K1+2 الى K3+4",
+  "page": 0
+ },
+ {
+  "id": "70",
+  "name": "70",
+  "area": "قرب BP1",
+  "type": "كهربائي",
+  "condition": "عطل المشغل",
+  "status": "closed",
+  "notes": "الاستلام من الخط الستراتيجي الى خزانات K",
+  "page": 0
+ },
+ {
+  "id": "71",
+  "name": "71",
+  "area": "قرب BP1",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "الاستلام من المجمع الجنوبي الى خزانات K",
+  "page": 0
+ },
+ {
+  "id": "72",
+  "name": "72",
+  "area": "قرب BP1",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "الاستلام من المجمع الشمالي الى خزانات K",
+  "page": 0
+ },
+ {
+  "id": "73",
+  "name": "73",
+  "area": "قرب BP1",
+  "type": "كهربائي",
+  "condition": "عطل المشغل",
+  "status": "closed",
+  "notes": "الاستلام من المجمع الشمالي الى خزانات K3+K4",
+  "page": 0
+ },
+ {
+  "id": "12",
+  "name": "12",
+  "area": "BP2",
+  "type": "كهربائي",
+  "condition": "التسليك مرفوع يعمل يدوي",
+  "status": "open",
+  "notes": "سحب BP2",
+  "page": 0
+ },
+ {
+  "id": "17",
+  "name": "17",
+  "area": "BP2",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "دفع BP2",
+  "page": 0
+ },
+ {
+  "id": "18",
+  "name": "18",
+  "area": "BP2",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "تدوير النفط من خزان K3+4 الى K1+2",
+  "page": 0
+ },
+ {
+  "id": "97",
+  "name": "97",
+  "area": "BP2",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "تدوير BP2",
+  "page": 0
+ },
+ {
+  "id": "60",
+  "name": "60",
+  "area": "BP3",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "سحب BP3",
+  "page": 0
+ },
+ {
+  "id": "95",
+  "name": "95",
+  "area": "BP3",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "دفع BP3",
+  "page": 0
+ },
+ {
+  "id": "98",
+  "name": "98",
+  "area": "BP3",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "تدوير BP3",
+  "page": 0
+ },
+ {
+  "id": "24",
+  "name": "24",
+  "area": "BP4",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "سحب BP4",
+  "page": 0
+ },
+ {
+  "id": "30",
+  "name": "30",
+  "area": "BP4",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "دفع BP4",
+  "page": 0
+ },
+ {
+  "id": "99",
+  "name": "99",
+  "area": "BP4",
+  "type": "كهربائي",
+  "condition": "عطل المشغل تم وضع قفل",
+  "status": "closed",
+  "notes": "تدوير BP4",
+  "page": 0
+ },
+ {
+  "id": "31",
+  "name": "31",
+  "area": "BP4",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "تدوير من خزان R1+2 الى خزان R3+4",
+  "page": 0
+ },
+ {
+  "id": "28",
+  "name": "28",
+  "area": "BP5",
+  "type": "كهربائي",
+  "condition": "عطل المشغل",
+  "status": "closed",
+  "notes": "سحب BP5",
+  "page": 0
+ },
+ {
+  "id": "33",
+  "name": "33",
+  "area": "BP5",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "دفع BP5",
+  "page": 0
+ },
+ {
+  "id": "100_val",
+  "name": "100",
+  "area": "BP5",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "تدوير BP5",
+  "page": 0
+ },
+ {
+  "id": "34",
+  "name": "34",
+  "area": "BP5",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "تدوير من خزان R3+4 الى خزان R1+2",
+  "page": 0
+ },
+ {
+  "id": "5",
+  "name": "5",
+  "area": "قرب BP1",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "مشترك استلام خزان K1+K2",
+  "page": 0
+ },
+ {
+  "id": "6_K1",
+  "name": "6",
+  "area": "خزان K1",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "دخول خزان K1",
+  "page": 2
+ },
+ {
+  "id": "7_K2",
+  "name": "7",
+  "area": "خزان K2",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "دخول خزان K2",
+  "page": 2
+ },
+ {
+  "id": "9",
+  "name": "9",
+  "area": "قرب BP2",
+  "type": "كهربائي",
+  "condition": "التسليك مرفوع يعمل يدوي",
+  "status": "open",
+  "notes": "مشترك استلام خزان K4+K3",
+  "page": 0
+ },
+ {
+  "id": "10",
+  "name": "10",
+  "area": "خزان K3",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "دخول خزان K3",
+  "page": 2
+ },
+ {
+  "id": "11",
+  "name": "11",
+  "area": "خزان K4",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "دخول خزان K4",
+  "page": 2
+ },
+ {
+  "id": "21",
+  "name": "21",
+  "area": "قرب BP4",
+  "type": "كهربائي",
+  "condition": "عطل المشغل",
+  "status": "closed",
+  "notes": "مشترك استلام خزان R1+R2",
+  "page": 0
+ },
+ {
+  "id": "22_R1",
+  "name": "22",
+  "area": "خزان R1",
+  "type": "كهربائي",
+  "condition": "التسليك مرفوع يعمل يدوي",
+  "status": "open",
+  "notes": "دخول خزان R1",
+  "page": 2
+ },
+ {
+  "id": "23_R2",
+  "name": "23",
+  "area": "خزان R2",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "دخول خزان R2",
+  "page": 2
+ },
+ {
+  "id": "25_R43",
+  "name": "25",
+  "area": "قرب BP5",
+  "type": "كهربائي",
+  "condition": "جاهز Remote وجود خلل بالفتح",
+  "status": "open",
+  "notes": "مشترك استلام خزان R4+R3",
+  "page": 0
+ },
+ {
+  "id": "26_R3",
+  "name": "26",
+  "area": "خزان R3",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "دخول خزان R3",
+  "page": 2
+ },
+ {
+  "id": "27_R4",
+  "name": "27",
+  "area": "خزان R4",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "دخول خزان R4",
+  "page": 2
+ },
+ {
+  "id": "55",
+  "name": "55",
+  "area": "خارج ساتر B1+2",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "مشترك استلام خزان B1+B2",
+  "page": 0
+ },
+ {
+  "id": "56",
+  "name": "56",
+  "area": "خزان B1",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "دخول خزان B1",
+  "page": 2
+ },
+ {
+  "id": "57",
+  "name": "57",
+  "area": "خزان B2",
+  "type": "كهربائي",
+  "condition": "المشغل مرفوع",
+  "status": "open",
+  "notes": "دخول خزان B2",
+  "page": 2
+ },
+ {
+  "id": "58",
+  "name": "58",
+  "area": "خزان B1",
+  "type": "كهربائي",
+  "condition": "جاهز Local",
+  "status": "open",
+  "notes": "السحب من خزان B1",
+  "page": 2
+ },
+ {
+  "id": "59",
+  "name": "59",
+  "area": "خزان B2",
+  "type": "كهربائي",
+  "condition": "جاهز Local",
+  "status": "open",
+  "notes": "السحب من خزان B2",
+  "page": 2
+ },
+ {
+  "id": "74",
+  "name": "74",
+  "area": "الجسر الاول",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "ربط دفع البوسترات بالهيدرات وانبوب المرونة",
+  "page": 0
+ },
+ {
+  "id": "75",
+  "name": "75",
+  "area": "الجسر الاول",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "ربط دفع البوسترات بالهيدرات وانبوب المرونة",
+  "page": 0
+ },
+ {
+  "id": "66_v",
+  "name": "66",
+  "area": "الجسر الاول",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "ربط دفع البوسترات بالهيدرات وانبوب المرونة",
+  "page": 0
+ },
+ {
+  "id": "67",
+  "name": "67",
+  "area": "الجسر الاول",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "ربط دفع البوسترات بالهيدرات وانبوب المرونة",
+  "page": 0
+ },
+ {
+  "id": "64",
+  "name": "64",
+  "area": "الجسر الثاني",
+  "type": "كهربائي",
+  "condition": "معزول , لوحة التحكم عكس اتجاه المسند",
+  "status": "closed",
+  "notes": "ربط دفع البوسترات بالهيدرات وانبوب المرونة",
+  "page": 0
+ },
+ {
+  "id": "65",
+  "name": "65",
+  "area": "الجسر الثاني",
+  "type": "كهربائي",
+  "condition": "معزول , لوحة التحكم عكس اتجاه المسند",
+  "status": "closed",
+  "notes": "ربط دفع البوسترات بالهيدرات وانبوب المرونة",
+  "page": 0
+ },
+ {
+  "id": "76",
+  "name": "76",
+  "area": "الجسر الثاني",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "ربط دفع البوسترات بالهيدرات وانبوب المرونة",
+  "page": 0
+ },
+ {
+  "id": "77",
+  "name": "77",
+  "area": "الجسر الثاني",
+  "type": "كهربائي",
+  "condition": "معزول , لوحة التحكم عكس اتجاه المسند",
+  "status": "closed",
+  "notes": "ربط دفع البوسترات بالهيدرات وانبوب المرونة",
+  "page": 0
+ },
+ {
+  "id": "35",
+  "name": "35",
+  "area": "الجسر الثاني المقابل",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "الاستلام من المجمع الجنوبي الى خزانات R",
+  "page": 0
+ },
+ {
+  "id": "36_v",
+  "name": "36",
+  "area": "الجسر الثاني المقابل",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "الاستلام من المجمع الشمالي الى خزانات R",
+  "page": 0
+ },
+ {
+  "id": "201",
+  "name": "201",
+  "area": "منطقة 36",
+  "type": "كهربائي",
+  "condition": "عطل المشغل",
+  "status": "closed",
+  "notes": "ضخ المناقلات",
+  "page": 1
+ },
+ {
+  "id": "203",
+  "name": "203",
+  "area": "منطقة 36",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "الاستلام من مستودع الطوبة",
+  "page": 1
+ },
+ {
+  "id": "205",
+  "name": "205",
+  "area": "منطقة 36",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "الضخ والاستلام مع مستودع الطوبة",
+  "page": 1
+ },
+ {
+  "id": "206",
+  "name": "206",
+  "area": "منطقة 36",
+  "type": "كهربائي",
+  "condition": "جاهز Remote",
+  "status": "open",
+  "notes": "الضخ من الطوبة على انبوب التجاوز /خارج الخدمة",
+  "page": 1
+ },
+ {
+  "id": "14_v",
+  "name": "14",
+  "area": "منطقة 36",
+  "type": "كهربائي",
+  "condition": "جاهز Local",
+  "status": "open",
+  "notes": "استلام المناقلات على المجمع الجنوبي",
+  "page": 1
+ },
+ {
+  "id": "300",
+  "name": "300",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الضخ باتجاه الخط الستراتيجي",
+  "page": 1
+ },
+ {
+  "id": "301",
+  "name": "301",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "ربط الخط الستراتيجي البديل بالتجاوز",
+  "page": 1
+ },
+ {
+  "id": "306",
+  "name": "306",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "دخول الخط الستراتيجي للعدادات",
+  "page": 1
+ },
+ {
+  "id": "307",
+  "name": "307",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "خروج الخط الستراتيجي من العدادات",
+  "page": 1
+ },
+ {
+  "id": "107",
+  "name": "107",
+  "area": "منطقة 36",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "الضخ الى الخط الستراتيجي الجديد / خارج الخدمة",
+  "page": 1
+ },
+ {
+  "id": "108",
+  "name": "108",
+  "area": "منطقة 36",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "الالضخ من الطوبة الى الخط الستراتيجي /خارج الخدمة",
+  "page": 1
+ },
+ {
+  "id": "52",
+  "name": "52",
+  "area": "منطقة 36",
+  "type": "كهربائي",
+  "condition": "عطل المشغل",
+  "status": "closed",
+  "notes": "الاستلام من المجمع الجنوبي الى خزانات B",
+  "page": 1
+ },
+ {
+  "id": "53",
+  "name": "53",
+  "area": "منطقة 36",
+  "type": "كهربائي",
+  "condition": "المشغل مرفوع",
+  "status": "open",
+  "notes": "الاستلام من المجمع الشمالي الى خزانات B",
+  "page": 1
+ },
+ {
+  "id": "517",
+  "name": "517",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من الشامية والقرينات",
+  "page": 1
+ },
+ {
+  "id": "M11",
+  "name": "M11",
+  "area": "منطقة 36",
+  "type": "كهربائي",
+  "condition": "عطل ميكانيكي",
+  "status": "closed",
+  "notes": "الاستلام من DS1 الى خزانات B",
+  "page": 1
+ },
+ {
+  "id": "M12",
+  "name": "M12",
+  "area": "منطقة 36",
+  "type": "كهربائي",
+  "condition": "جاهز يدوي",
+  "status": "open",
+  "notes": "الاستلام من DS4 الى خزانات B",
+  "page": 1
+ },
+ {
+  "id": "M13",
+  "name": "M13",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من DS1+4 الى خزانات B",
+  "page": 1
+ },
+ {
+  "id": "19_v",
+  "name": "19",
+  "area": "منطقة 36",
+  "type": "كهربائي",
+  "condition": "عطل المشغل",
+  "status": "closed",
+  "notes": "الاستلام من DS1",
+  "page": 1
+ },
+ {
+  "id": "141",
+  "name": "141",
+  "area": "منطقة 36",
+  "type": "كهربائي",
+  "condition": "عطل المشغل",
+  "status": "closed",
+  "notes": "الاستلام من DS2",
+  "page": 1
+ },
+ {
+  "id": "68",
+  "name": "68",
+  "area": "منطقة 36",
+  "type": "كهربائي",
+  "condition": "عطل المشغل",
+  "status": "closed",
+  "notes": "الاستلام من DS3",
+  "page": 1
+ },
+ {
+  "id": "69",
+  "name": "69",
+  "area": "منطقة 36",
+  "type": "كهربائي",
+  "condition": "عطل المشغل",
+  "status": "closed",
+  "notes": "الاستلام من DS4",
+  "page": 1
+ },
+ {
+  "id": "140",
+  "name": "140",
+  "area": "منطقة 36",
+  "type": "كهربائي",
+  "condition": "عطل المشغل وعتلة التعشيق",
+  "status": "closed",
+  "notes": "الاستلام من 5DS",
+  "page": 1
+ },
+ {
+  "id": "M10",
+  "name": "M10",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من المشارف علي الشمالي",
+  "page": 1
+ },
+ {
+  "id": "M9",
+  "name": "M9",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من المشارف علي الجنوبي",
+  "page": 1
+ },
+ {
+  "id": "M4",
+  "name": "M4",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من مشارف الجنوبية - الخط القديم",
+  "page": 1
+ },
+ {
+  "id": "M5",
+  "name": "M5",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من مشارف الجنوبية - الخط البديل",
+  "page": 1
+ },
+ {
+  "id": "M7",
+  "name": "M7",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من زبير مشرف",
+  "page": 1
+ },
+ {
+  "id": "L4",
+  "name": "L4",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من انبوب اللحيس القديم علي الشمالي",
+  "page": 1
+ },
+ {
+  "id": "L5",
+  "name": "L5",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من انبوب اللحيس القديم علي الجنوبي",
+  "page": 1
+ },
+ {
+  "id": "L_NW1",
+  "name": "L_NW1",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من انبوب اللحيس الجديد علي الشمالي",
+  "page": 1
+ },
+ {
+  "id": "L_NW2",
+  "name": "L_NW2",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من انبوب اللحيس الجديد علي الجنوبي",
+  "page": 1
+ },
+ {
+  "id": "WQ1",
+  "name": "WQ1",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من انبوب WQ1 القديم علي الشمالي",
+  "page": 1
+ },
+ {
+  "id": "WQ2",
+  "name": "WQ2",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من انبوب WQ1 القديم علي الجنوبي",
+  "page": 1
+ },
+ {
+  "id": "WQ_NW1",
+  "name": "WQ_NW1",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من انبوب WQ1 الجديد علي الشمالي",
+  "page": 1
+ },
+ {
+  "id": "WQ_NW2",
+  "name": "WQ_NW2",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من انبوب WQ1 الجديد علي الجنوبي",
+  "page": 1
+ },
+ {
+  "id": "ART1",
+  "name": "ART1",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من الشامية والقرينات علي الشمالي",
+  "page": 1
+ },
+ {
+  "id": "ART2",
+  "name": "ART2",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من الشامية والقرينات علي الجنوبي",
+  "page": 1
+ },
+ {
+  "id": "ARTB1",
+  "name": "ARTB1",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من انبوب ارطاوي الجديد علي الشمالي",
+  "page": 1
+ },
+ {
+  "id": "ARTB2",
+  "name": "ARTB2",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من انبوب ارطاوي الجديد علي الجنوبي",
+  "page": 1
+ },
+ {
+  "id": "HS1",
+  "name": "HS1",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من حقل صبه علي الشمالي",
+  "page": 1
+ },
+ {
+  "id": "HS2",
+  "name": "HS2",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من حقل صبه علي الجنوبي",
+  "page": 1
+ },
+ {
+  "id": "DS2_NW1",
+  "name": "DS2_NW1",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من انبوب DS2 الجديد علي الشمالي",
+  "page": 1
+ },
+ {
+  "id": "DS2_NW2",
+  "name": "DS2_NW2",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الاستلام من انبوب DS2 الجديد علي الجنوبي",
+  "page": 1
+ },
+ {
+  "id": "H8_v",
+  "name": "H8",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "استلام الجنوبيات على انبوب المرونه",
+  "page": 1
+ },
+ {
+  "id": "8_v",
+  "name": "8",
+  "area": "منطقة 36",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "ربط الجنوبيات على انبوب الطوبة",
+  "page": 1
+ },
+ {
+  "id": "20",
+  "name": "20",
+  "area": "منطقة 36",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "الالضخ من 1DS الى المرونه",
+  "page": 1
+ },
+ {
+  "id": "R2_v",
+  "name": "R2",
+  "area": "منطقة 37",
+  "type": "كهربائي",
+  "condition": "معزول",
+  "status": "closed",
+  "notes": "الضخ باتجاه الميناء / الانبوب القديم",
+  "page": 4
+ },
+ {
+  "id": "F21",
+  "name": "F21",
+  "area": "منطقة 37",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الضخ من التوربينات القديمة على ابوب الفاو الجديد",
+  "page": 4
+ },
+ {
+  "id": "F22",
+  "name": "F22",
+  "area": "منطقة 37",
+  "type": "كهربائي",
+  "condition": "جاهز Local",
+  "status": "open",
+  "notes": "الضخ من التوربينات القديمة على ابوب الفاو الجديد",
+  "page": 4
+ },
+ {
+  "id": "F23",
+  "name": "F23",
+  "area": "منطقة 37",
+  "type": "كهربائي",
+  "condition": "جاهز Local",
+  "status": "open",
+  "notes": "ربط بين خط دفع التوربينات الجديدة مع دفع القديمه",
+  "page": 4
+ },
+ {
+  "id": "F24",
+  "name": "F24",
+  "area": "منطقة 37",
+  "type": "كهربائي",
+  "condition": "جاهز Local",
+  "status": "open",
+  "notes": "Future valve",
+  "page": 4
+ },
+ {
+  "id": "F25",
+  "name": "F25",
+  "area": "منطقة 37",
+  "type": "كهربائي",
+  "condition": "جاهز Local",
+  "status": "open",
+  "notes": "تجاوز عدادات انبوب الفاو",
+  "page": 4
+ },
+ {
+  "id": "F26",
+  "name": "F26",
+  "area": "منطقة 37",
+  "type": "كهربائي",
+  "condition": "جاهز Local",
+  "status": "open",
+  "notes": "ربط انبوب الفاو الجديد مع انبوب الفيض",
+  "page": 4
+ },
+ {
+  "id": "F27",
+  "name": "F27",
+  "area": "منطقة 37",
+  "type": "يدوي",
+  "condition": "جاهز",
+  "status": "open",
+  "notes": "الضخ باتجاه الميناء الانبوب الجديد",
+  "page": 4
+ },
+ {
+  "id": "F28",
+  "name": "F28",
+  "area": "منطقة 37",
+  "type": "كهربائي",
+  "condition": "جاهز Local",
+  "status": "open",
+  "notes": "ربط انبوب الفاو الجديد مع انبوب زبير 2 المستقبلي",
+  "page": 4
+ }
+]
