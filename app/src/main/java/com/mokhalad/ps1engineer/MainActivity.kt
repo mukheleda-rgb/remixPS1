@@ -54,7 +54,14 @@ private val palettes = listOf(
     Palette("Graphite", Color(0xFFE0E0E0), Color(0xFF111111), Color(0xFF252525), Color(0xFFAAAAAA)),
     Palette("Amber", Color(0xFFFFC45C), Color(0xFF1B160B), Color(0xFF302714), Color(0xFFFFE0A0)),
     Palette("Arctic", Color(0xFF8DE8E8), Color(0xFF0B171A), Color(0xFF193034), Color(0xFFB6F5F5)),
-    Palette("Neon", Color(0xFFB6FF4A), Color(0xFF10140A), Color(0xFF242D16), Color(0xFFE0FF9C))
+    Palette("Neon", Color(0xFFB6FF4A), Color(0xFF10140A), Color(0xFF242D16), Color(0xFFE0FF9C)),
+    Palette(
+        "Midnight Blue",
+        Color(StationBlue.ACCENT),
+        Color(StationBlue.BACKGROUND),
+        Color(StationBlue.PANEL),
+        Color(StationBlue.SECOND)
+    )
 )
 internal data class Section(val ar:String,val en:String,val symbol:String)
 private val groups = listOf(
@@ -70,7 +77,9 @@ private fun EngineerApp(exit:()->Unit) {
     val prefs=remember { ctx.getSharedPreferences("mira_appearance",0) }
     var ar by remember { mutableStateOf(prefs.getBoolean("ar",true)) }
     fun tr(a:String,e:String)=if(ar)a else e
-    var theme by remember { mutableIntStateOf(prefs.getInt("theme",0).coerceIn(0,9)) }
+    var theme by remember {
+        mutableIntStateOf(StationBlue.resolveTheme(prefs.getInt("theme", StationBlue.THEME_INDEX), palettes.size))
+    }
     var mode by remember { mutableIntStateOf(prefs.getInt("mode",0)) }
     var effect by remember { mutableIntStateOf(prefs.getInt("effect",1)) }
     var font by remember { mutableIntStateOf(prefs.getInt("font",0)) }
@@ -102,11 +111,18 @@ private fun EngineerApp(exit:()->Unit) {
     val history=remember { mutableListOf<Int>() }
     val palette=palettes[theme]
     val dark=when(mode){1->false;2->isSystemInDarkTheme();else->true}
+    val useStationBlue = StationBlue.showGradient(theme, dark)
     val bg=if(dark)palette.bg else Color(0xFFF3F5F8)
+    val bodyBackground = if (useStationBlue) Color.Transparent else bg
     val panel=if(dark)palette.panel else Color.White
     val ink=if(dark)Color.White else Color(0xFF17202A)
     val accent=if(dark)palette.accent else palette.accent.copy(red=palette.accent.red*.45f,green=palette.accent.green*.45f,blue=palette.accent.blue*.45f)
-    val scheme=if(dark)darkColorScheme(primary=accent,background=bg,surface=panel,onSurface=ink,onBackground=ink) else lightColorScheme(primary=accent,background=bg,surface=panel,onSurface=ink,onBackground=ink)
+    val baseScheme = if (dark) {
+        darkColorScheme(primary = accent, background = bg, surface = panel, onSurface = ink, onBackground = ink)
+    } else {
+        lightColorScheme(primary = accent, background = bg, surface = panel, onSurface = ink, onBackground = ink)
+    }
+    val scheme = if (useStationBlue) baseScheme.copy(onPrimary = bg) else baseScheme
     val imagePicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if(uri!=null) runCatching {
             ctx.contentResolver.openInputStream(uri)!!.use { input -> File(ctx.filesDir,"bg_$target").outputStream().use { input.copyTo(it) } }
@@ -151,9 +167,13 @@ private fun EngineerApp(exit:()->Unit) {
                     }
                 }
             }) { pad ->
-                Box(Modifier.fillMaxSize().padding(pad)) {
+                Box(
+                    Modifier.fillMaxSize()
+                        .padding(pad)
+                        .stationBlueBackground(useStationBlue)
+                ) {
                     if(section!=null && !settingsOpen){
-                        Column(Modifier.fillMaxSize().background(bg).padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
+                        Column(Modifier.fillMaxSize().background(bodyBackground).padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
                             Button(onClick={closeSection();if(returnToSettings){returnToSettings=false;settingsOpen=true}}){Text(tr("رجوع","Back"))}
                             Text(if(ar)section!!.ar else section!!.en,style=MaterialTheme.typography.headlineMedium)
                             if (section!!.en == "Tanks") {
@@ -191,7 +211,7 @@ private fun EngineerApp(exit:()->Unit) {
                         }
                     }else{
                         HorizontalPager(state=pager,modifier=Modifier.fillMaxSize(), userScrollEnabled=!settingsOpen, beyondViewportPageCount=1) { page ->
-                            BoxWithConstraints(Modifier.fillMaxSize().background(bg)){
+                            BoxWithConstraints(Modifier.fillMaxSize().background(bodyBackground)){
                                 val pageWidth=maxWidth
                                 val file=File(ctx.filesDir,"bg_${if(bgMode==0)page else 5}")
                                 val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null,file.path,imagesVersion){
@@ -238,7 +258,12 @@ private fun EngineerApp(exit:()->Unit) {
                                                 Choices(listOf("العربية","English"),if(ar)0 else 1){ar=it==0}
                                                 Choices(listOf(tr("داكن","Dark"),tr("فاتح","Light"),tr("النظام","System")),mode){mode=it}
                                                 palettes.chunked(2).forEachIndexed{r,items->Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){items.forEachIndexed{c,p->
-                                                    FilterChip(selected=theme==r*2+c,onClick={theme=r*2+c},label={Text(p.name,fontSize=11.sp)},leadingIcon={Box(Modifier.size(12.dp).background(p.accent,RoundedCornerShape(6.dp)))},modifier=Modifier.weight(1f))
+                                                    FilterChip(selected=theme==r*2+c,onClick={theme=r*2+c},label={
+                                                        val name = if (r * 2 + c == StationBlue.THEME_INDEX) {
+                                                            tr("أزرق ليلي", p.name)
+                                                        } else p.name
+                                                        Text(name, fontSize = 11.sp)
+                                                    },leadingIcon={Box(Modifier.size(12.dp).background(p.accent,RoundedCornerShape(6.dp)))},modifier=Modifier.weight(1f))
                                                 }}}
                                                 Text(tr("الخط","Font"))
                                                 Choices(listOf(tr("افتراضي","Default"),"Serif","Mono","Cursive","Condensed",tr("مخصص","Custom")),font){if(it==5 && !File(ctx.filesDir,"custom_font").exists())fontPicker.launch(arrayOf("*/*"))else font=it}

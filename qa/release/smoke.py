@@ -1,5 +1,6 @@
 """Android integration smoke using synthetic queries and the packaged public PDFs."""
 import re
+import struct
 import subprocess
 import time
 import xml.etree.ElementTree as ET
@@ -57,7 +58,30 @@ def launch():
     adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity")
 
 
+def blue_background_edges():
+    data = subprocess.check_output(["adb", "exec-out", "screencap"], timeout=20)
+    width, height, format_code = struct.unpack_from("<III", data)
+    assert format_code in (1, 2), format_code  # Android RGBA / RGBX 8888
+    start = len(data) - width * height * 4
+    assert start in (12, 16), (width, height, start)
+    y = int(height * 0.29)
+
+    def pixel(x):
+        offset = start + (y * width + x) * 4
+        return tuple(data[offset:offset + 3])
+
+    return pixel(5), pixel(width - 6)
+
+
 launch()
+label("⚙ الإعدادات", "⚙ Settings")
+left, right = blue_background_edges()
+assert right[2] >= right[0] + 48 and right[2] > left[2] + 25, (left, right)
+tap(label("القراءات", "Readings"))
+time.sleep(1)
+assert blue_background_edges() == (left, right), "Blue theme background moved across tabs"
+print("Appearance: fresh launch uses the blue gradient, fixed across tabs.")
+
 tap(label("الصمامات", "Valves"))
 tap(label("سجل الصمامات", "Valve register"))
 label("المعروض: 144 من 144", "Showing 144 of 144")
