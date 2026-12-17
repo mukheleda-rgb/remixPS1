@@ -117,22 +117,30 @@ print("Stage 3: the bundled eight-page guide opened and returned text matches.")
 # Open the settings gallery from Home. A relative short swipe avoids overshooting it.
 launch()
 tap(label("⚙ الإعدادات", "⚙ Settings"))
-wallpaper_labels = ("أقواس", "Arcs")
-target = None
-for _ in range(8):
-    target = next((node.attrib for node in screen() if node.get("text") in wallpaper_labels), None)
-    if target is not None:
-        break
-    size = adb("shell", "wm", "size").splitlines()[-1]
-    width, height = [int(x) for x in re.search(r"(\d+)x(\d+)", size).groups()]
-    adb("shell", "input", "swipe", str(width // 2), str(int(height * .72)),
-        str(width // 2), str(int(height * .46)), "340")
-    time.sleep(.4)
-assert target is not None, "The built-in wallpaper gallery was not reachable in Settings"
+size = adb("shell", "wm", "size").splitlines()[-1]
+width, height = [int(x) for x in re.search(r"(\d+)x(\d+)", size).groups()]
+
+
+def gallery_control(*values):
+    for _ in range(9):
+        for node in screen():
+            if node.get("text") not in values:
+                continue
+            _, top, _, bottom = [int(x) for x in re.findall(r"\d+", node.get("bounds", ""))]
+            if int(height * .10) < top < bottom < int(height * .79):
+                return node.attrib
+        x = str(width // 2)
+        adb("shell", "input", "swipe", x, str(int(height * .75)),
+            x, str(int(height * .60)), "350")
+        time.sleep(.45)
+    raise AssertionError(f"Gallery control never reached the unobstructed viewport: {values}")
+
+
+target = gallery_control("أقواس", "Arcs")
 label("أزرق عميق", "Deep Blue")
 label("أمواج", "Waves")
 tap(target)
-label("العودة للخلفية السابقة", "Use previous background")
+gallery_control("العودة للخلفية السابقة", "Use previous background")
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
 label("⚙ الإعدادات", "⚙ Settings")
 time.sleep(1)

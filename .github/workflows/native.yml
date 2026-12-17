@@ -174,7 +174,12 @@ jobs:
           apk=smoke-input/debug/app-debug.apk
           if [[ "$VARIANT" == qa ]]; then apk=smoke-input/optimized/PS1-v0.31.2-x86_64-qa.apk; fi
           adb install "$apk"
-          python3 qa/release/smoke.py
+          if ! python3 qa/release/smoke.py; then
+            adb exec-out screencap -p > "$RUNNER_TEMP/ps1-screen.png" || true
+            adb shell uiautomator dump /sdcard/ps1-failure.xml || true
+            adb pull /sdcard/ps1-failure.xml "$RUNNER_TEMP/ps1-screen.xml" || true
+            exit 1
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -182,4 +187,6 @@ jobs:
           path: |
             ${{ runner.temp }}/ps1-emulator.log
             ${{ runner.temp }}/ps1-logcat.txt
+            ${{ runner.temp }}/ps1-screen.png
+            ${{ runner.temp }}/ps1-screen.xml
           if-no-files-found: ignore
