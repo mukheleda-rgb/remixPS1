@@ -86,6 +86,13 @@ private fun EngineerApp(exit:()->Unit) {
     var grid by remember { mutableStateOf(prefs.getBoolean("grid",true)) }
     var transparent by remember { mutableStateOf(prefs.getBoolean("transparent",false)) }
     var alpha by remember { mutableFloatStateOf(prefs.getFloat("alpha",.8f)) }
+    var builtInWallpaper by remember {
+        mutableStateOf(StationWallpaper.fromId(prefs.getString(StationWallpaper.PREF, null)))
+    }
+    fun chooseWallpaper(wallpaper: StationWallpaper?) {
+        builtInWallpaper = wallpaper
+        prefs.edit().putString(StationWallpaper.PREF, wallpaper?.id).apply()
+    }
     var bgMode by remember { mutableIntStateOf(prefs.getInt("bgMode",0)) }
     var dim by remember { mutableFloatStateOf(prefs.getFloat("dim",.45f)) }
     var blur by remember { mutableFloatStateOf(prefs.getFloat("blur",0f)) }
@@ -113,7 +120,7 @@ private fun EngineerApp(exit:()->Unit) {
     val dark=when(mode){1->false;2->isSystemInDarkTheme();else->true}
     val useStationBlue = StationBlue.showGradient(theme, dark)
     val bg=if(dark)palette.bg else Color(0xFFF3F5F8)
-    val bodyBackground = if (useStationBlue) Color.Transparent else bg
+    val bodyBackground = if (useStationBlue || builtInWallpaper != null) Color.Transparent else bg
     val panel=if(dark)palette.panel else Color.White
     val ink=if(dark)Color.White else Color(0xFF17202A)
     val accent=if(dark)palette.accent else palette.accent.copy(red=palette.accent.red*.45f,green=palette.accent.green*.45f,blue=palette.accent.blue*.45f)
@@ -126,6 +133,7 @@ private fun EngineerApp(exit:()->Unit) {
     val imagePicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if(uri!=null) runCatching {
             ctx.contentResolver.openInputStream(uri)!!.use { input -> File(ctx.filesDir,"bg_$target").outputStream().use { input.copyTo(it) } }
+            chooseWallpaper(null)
             imagesVersion++
         }.onFailure { message=tr("تعذر حفظ الصورة","Unable to save image") }
     }
@@ -172,6 +180,14 @@ private fun EngineerApp(exit:()->Unit) {
                         .padding(pad)
                         .stationBlueBackground(useStationBlue)
                 ) {
+                    builtInWallpaper?.let { wallpaper ->
+                        StationWallpaperImage(wallpaper, Modifier.matchParentSize().blur(blur.dp))
+                        Box(
+                            Modifier.matchParentSize().background(
+                                (if (dark) Color.Black else bg).copy(alpha = wallpaperScrim(dim, dark))
+                            )
+                        )
+                    }
                     if(section!=null && !settingsOpen){
                         Column(Modifier.fillMaxSize().background(bodyBackground).padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
                             Button(onClick={closeSection();if(returnToSettings){returnToSettings=false;settingsOpen=true}}){Text(tr("رجوع","Back"))}
@@ -214,9 +230,9 @@ private fun EngineerApp(exit:()->Unit) {
                             BoxWithConstraints(Modifier.fillMaxSize().background(bodyBackground)){
                                 val pageWidth=maxWidth
                                 val file=File(ctx.filesDir,"bg_${if(bgMode==0)page else 5}")
-                                val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null,file.path,imagesVersion){
+                                val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null,file.path,imagesVersion,builtInWallpaper){
                                     value=withContext(Dispatchers.IO){runCatching{
-                                    if(!file.exists()) null else {
+                                    if(builtInWallpaper != null || !file.exists()) null else {
                                         val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
                                         BitmapFactory.decodeFile(file.path,bounds)
                                         var sample=1
@@ -226,7 +242,7 @@ private fun EngineerApp(exit:()->Unit) {
                                 }.getOrNull()}
                                 }
                                 val pageBitmap=bitmap
-                                if(pageBitmap!=null){
+                                if(pageBitmap!=null && builtInWallpaper == null){
                                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr){
                                         if(bgMode==2){
                                             val logicalPage=if(ar)4-page else page
@@ -279,15 +295,19 @@ private fun EngineerApp(exit:()->Unit) {
                                         Card(colors=CardDefaults.cardColors(containerColor=panel)){
                                             Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                                                 Text(tr("الخلفيات","Backgrounds"),style=MaterialTheme.typography.titleLarge)
-                                                Choices(listOf(tr("لكل تبويب","Per tab"),tr("خلفية تطبيق واحد","Shared"),tr("بانورامية","Panorama")),bgMode){bgMode=it}
+                                                StationWallpaperGallery(ar, builtInWallpaper, ::chooseWallpaper)
+                                                Choices(listOf(tr("لكل تبويب","Per tab"),tr("خلفية تطبيق واحد","Shared"),tr("بانورامية","Panorama")),bgMode){bgMode=it;chooseWallpaper(null)}
                                                 if(bgMode==0)Choices(listOf(tr("الرئيسية","Home"),tr("القراءات","Readings"),tr("المخططات","Diagrams"),tr("الصمامات","Valves"),tr("المهام","Tasks")),target.coerceIn(0,4)){target=it}
                                                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                                                     Button(onClick={target=if(bgMode==0)target.coerceIn(0,4)else 5;imagePicker.launch(arrayOf("image/*"))}){Text(tr("اختيار صورة","Choose image"))}
                                                     OutlinedButton(onClick={File(ctx.filesDir,"bg_${if(bgMode==0)target.coerceIn(0,4)else 5}").delete();imagesVersion++}){Text(tr("إزالة","Remove"))}
                                                 }
-                                                Text(tr("التعتيم","Dim")+" "+(dim*100).toInt()+"%");Slider(dim,{dim=it},valueRange=0f..0.9f)
+                                                val effectiveDim = if (builtInWallpaper != null) wallpaperScrim(dim, dark) else dim
+                                                Text(tr("التعتيم","Dim")+" "+(effectiveDim*100).toInt()+"%")
+                                                val minimumDim = if (builtInWallpaper != null) wallpaperScrim(0f, dark) else 0f
+                                                Slider(effectiveDim,{dim=it},valueRange=minimumDim..0.9f)
                                                 Text(tr("التمويه","Blur"));Slider(blur,{blur=it},valueRange=0f..24f)
-                                                if(bgMode==2){Text(tr("موضع القص العمودي","Vertical crop"));Slider(crop,{crop=it})}
+                                                if(bgMode==2 && builtInWallpaper == null){Text(tr("موضع القص العمودي","Vertical crop"));Slider(crop,{crop=it})}
                                             }
                                         }
                                     }

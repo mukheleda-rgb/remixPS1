@@ -104,10 +104,13 @@ jobs:
               for name in ('diagram.pdf', 'technical_guide.pdf', 'valves_seed.json'):
                   assert apk.read('assets/' + name) == Path('app/src/main/assets', name).read_bytes(), name
               assert len(json.loads(apk.read('assets/valves_seed.json'))) == 144
+              for variant in ('blue', 'waves', 'arcs'):
+                  name = f'wallpapers/bundled_{variant}.jpg'
+                  assert apk.read('assets/' + name) == Path('app/src/main/assets', name).read_bytes(), name
           PY
             bytes=$(stat -c %s "$apk")
             [[ "$bytes" -lt "$debug_bytes" ]]
-            cp "$apk" "apk-output/PS1-v0.31.1-$abi-$variant.apk"
+            cp "$apk" "apk-output/PS1-v0.31.2-$abi-$variant.apk"
             printf '%s %s: %s bytes, signer %s\n' "$abi" "$variant" "$bytes" "$digest" | tee -a "$GITHUB_STEP_SUMMARY"
           done
       - name: Clean temporary signing files
@@ -169,7 +172,7 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
           apk=smoke-input/debug/app-debug.apk
-          if [[ "$VARIANT" == qa ]]; then apk=smoke-input/optimized/PS1-v0.31.1-x86_64-qa.apk; fi
+          if [[ "$VARIANT" == qa ]]; then apk=smoke-input/optimized/PS1-v0.31.2-x86_64-qa.apk; fi
           adb install "$apk"
           python3 qa/release/smoke.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

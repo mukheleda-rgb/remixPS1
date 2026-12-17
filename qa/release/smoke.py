@@ -112,3 +112,37 @@ ui(
     timeout=70,
 )
 print("Stage 3: the bundled eight-page guide opened and returned text matches.")
+
+
+# Open the settings gallery from Home. A relative short swipe avoids overshooting it.
+launch()
+tap(label("⚙ الإعدادات", "⚙ Settings"))
+wallpaper_labels = ("أقواس", "Arcs")
+target = None
+for _ in range(8):
+    target = next((node.attrib for node in screen() if node.get("text") in wallpaper_labels), None)
+    if target is not None:
+        break
+    size = adb("shell", "wm", "size").splitlines()[-1]
+    width, height = [int(x) for x in re.search(r"(\d+)x(\d+)", size).groups()]
+    adb("shell", "input", "swipe", str(width // 2), str(int(height * .72)),
+        str(width // 2), str(int(height * .46)), "340")
+    time.sleep(.4)
+assert target is not None, "The built-in wallpaper gallery was not reachable in Settings"
+label("أزرق عميق", "Deep Blue")
+label("أمواج", "Waves")
+tap(target)
+label("العودة للخلفية السابقة", "Use previous background")
+adb("shell", "input", "keyevent", "KEYCODE_BACK")
+label("⚙ الإعدادات", "⚙ Settings")
+time.sleep(1)
+arcs = blue_background_edges()
+assert arcs != (left, right), "Selecting the built-in Arcs photo did not change the background"
+tap(label("القراءات", "Readings"))
+time.sleep(1)
+assert blue_background_edges() == arcs, "The selected photo moved across tabs"
+launch()
+label("⚙ الإعدادات", "⚙ Settings")
+time.sleep(1)
+assert blue_background_edges() == arcs, "The selected wallpaper was not restored after restart"
+print("Appearance: all three gallery options are visible; Arcs applies, stays fixed, and survives restart.")
