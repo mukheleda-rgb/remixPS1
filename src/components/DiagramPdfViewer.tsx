@@ -38,24 +38,272 @@ interface Props {
   preserveColors?: boolean;
 }
 
+const BASE_PAGE_WIDTH = 1400;
+const MAX_CANVAS_SIDE = 4096;
+const MAX_CANVAS_AREA = 15_000_000;
+
+function computeSafeDpr(
+  displayWidth: number,
+  displayHeight: number,
+  desiredDpr: number,
+): number {
+  const safeW = Math.max(1, displayWidth);
+  const safeH = Math.max(1, displayHeight);
+  const maxBySide = MAX_CANVAS_SIDE / Math.max(safeW, safeH);
+  const maxByArea = Math.sqrt(MAX_CANVAS_AREA / (safeW * safeH));
+  const clampedMax = Math.max(0.5, Math.min(maxBySide, maxByArea));
+  return Math.max(0.5, Math.min(desiredDpr, clampedMax));
+}
+
+interface HdTileRect {
+  page: number;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 const DiagramPdfViewer = forwardRef(({ url, jumpToPage, initialSearch, isSearchOpenExternally, onSearchClose, enableIndex = true, preserveColors = false }: Props, ref: React.Ref<any>) => {
-  const { t, i18n } = useTranslation();
-  const isRtl = i18n.language === 'ar';
-  
-  const [numPages,   setNumPages]   = useState(0);
+  const { t } = useTranslation();
+
+  const [numPages, setNumPages] = useState(0);
+  const [pageSizes, setPageSizes] = useState<Record<number, { w: number; h: number }>>({});
   const [searchText, setSearchText] = useState("");
-  const [matches,    setMatches]    = useState<MatchResult[]>([]);
-  const [activeIdx,  setActiveIdx]  = useState(-1);
-  const [isSearching,setIsSearching]= useState(false);
+  const [matches, setMatches] = useState<MatchResult[]>([]);
+  const [activeIdx, setActiveIdx] = useState(-1);
+  const [isSearching, setIsSearching] = useState(false);
+  const [focusedPage, setFocusedPage] = useState<number>(jumpToPage || 1);
+  const [hdTile, setHdTile] = useState<HdTileRect | null>(null);
   const transformRef = useRef<any>(null);
+  const wrapperContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const pdfDocRef = useRef<any>(null);
+  const tileCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const tileRenderTaskRef = useRef<any>(null);
+  const tileJobIdRef = useRef(0);
+  const zoomDebounceRef = useRef<number | null>(null);
+  const hasAutoFittedRef = useRef(false);
+  const lastJumpRef = useRef<number | undefined>(undefined);
+  const pendingTileDrawRef = useRef<{ offscreen: HTMLCanvasElement; page: number } | null>(null);
+
+  const cancelTileRender = useCallback(() => {
+    tileJobIdRef.current += 1;
+    if (tileRenderTaskRef.current) {
+      try { tileRenderTaskRef.current.cancel(); } catch { /* ignore cancelled task */ }
+      tileRenderTaskRef.current = null;
+    }
+  }, []);
+
+  // Paint buffered offscreen canvas onto mounted live tile canvas atomically
+  useEffect(() => {
+    const pending = pendingTileDrawRef.current;
+    const target = tileCanvasRef.current;
+    if (!pending || !target || !hdTile || pending.page !== hdTile.page) return;
+    pendingTileDrawRef.current = null;
+    if (target.width !== pending.offscreen.width || target.height !== pending.offscreen.height) {
+      target.width = pending.offscreen.width;
+      target.height = pending.offscreen.height;
+    }
+    const ctx = target.getContext("2d");
+    if (ctx) {
+      ctx.clearRect(0, 0, target.width, target.height);
+      ctx.drawImage(pending.offscreen, 0, 0);
+    }
+  }, [hdTile]);
+
+  // Render just the visible viewport slice straight from PDF vectors at native device sharpness
+  const renderHdViewportTile = useCallback(async () => {
+    const doc = pdfDocRef.current;
+    const container = wrapperContainerRef.current;
+    if (!doc || !container || numPages <= 0) return;
+
+    const cRect = container.getBoundingClientRect();
+    if (cRect.width <= 0 || cRect.height <= 0) return;
+    const cCenterY = cRect.top + cRect.height / 2;
+
+    // Pick the page closest to the viewport center
+    let closest = 1;
+    let bestDist = Infinity;
+    for (let i = 1; i <= numPages; i++) {
+      const el = document.getElementById(`pdf-page-${i}`);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      const dist = Math.abs((r.top + r.bottom) / 2 - cCenterY);
+      if (dist < bestDist) {
+        bestDist = dist;
+        closest = i;
+      }
+    }
+    setFocusedPage(closest);
+
+    const pageEl = document.getElementById(`pdf-page-${closest}`);
+    const baseCanvas = pageEl?.querySelector("canvas:not([data-hd-tile])") as HTMLCanvasElement | null;
+    if (!pageEl || !baseCanvas) {
+      setHdTile(null);
+      return;
+    }
+
+    const pRect = pageEl.getBoundingClientRect();
+    const pW = pageEl.offsetWidth || BASE_PAGE_WIDTH;
+    const pH = pageEl.offsetHeight || 1000;
+    if (pRect.width <= 0 || pRect.height <= 0 || pW <= 0 || pH <= 0) return;
+
+    const nativeDpr = Math.min(3, window.devicePixelRatio || 1);
+    const neededBackingW = pRect.width * nativeDpr;
+    const currentBackingW = baseCanvas.width || pW;
+
+    // Only activate HD tile when zoomed past the base canvas resolution
+    if (neededBackingW <= currentBackingW * 1.12) {
+      cancelTileRender();
+      pendingTileDrawRef.current = null;
+      setHdTile(null);
+      return;
+    }
+
+    const visLeft = Math.max(cRect.left, pRect.left);
+    const visTop = Math.max(cRect.top, pRect.top);
+    const visRight = Math.min(cRect.right, pRect.right);
+    const visBottom = Math.min(cRect.bottom, pRect.bottom);
+    const visScreenW = visRight - visLeft;
+    const visScreenH = visBottom - visTop;
+    if (visScreenW < 4 || visScreenH < 4) {
+      setHdTile(null);
+      return;
+    }
+
+    const scaleX = pRect.width / pW;
+    const scaleY = pRect.height / pH;
+
+    // Cap tile canvas dimensions safely for ultra-wide/4K displays
+    const maxTileSide = 3072;
+    const dprBySide = maxTileSide / Math.max(visScreenW, visScreenH);
+    const dpr = Math.max(1, Math.min(nativeDpr, dprBySide));
+
+    const offsetX = Math.floor(((visLeft - pRect.left) / scaleX) * scaleX * dpr);
+    const offsetY = Math.floor(((visTop - pRect.top) / scaleY) * scaleY * dpr);
+    const canvasW = Math.min(maxTileSide, Math.ceil(visScreenW * dpr));
+    const canvasH = Math.min(maxTileSide, Math.ceil(visScreenH * dpr));
+    if (canvasW < 4 || canvasH < 4) return;
+
+    const localLeft = offsetX / (scaleX * dpr);
+    const localTop = offsetY / (scaleY * dpr);
+    const localWidth = canvasW / (scaleX * dpr);
+    const localHeight = canvasH / (scaleY * dpr);
+
+    cancelTileRender();
+    const jobId = tileJobIdRef.current;
+
+    try {
+      const pdfPage = await doc.getPage(closest);
+      if (jobId !== tileJobIdRef.current) return;
+
+      const baseVp = pdfPage.getViewport({ scale: 1 });
+      const renderScale = (pW / baseVp.width) * scaleX * dpr;
+      const viewport = pdfPage.getViewport({ scale: renderScale });
+
+      const offscreen = document.createElement("canvas");
+      offscreen.width = canvasW;
+      offscreen.height = canvasH;
+      const offCtx = offscreen.getContext("2d");
+      if (!offCtx) return;
+
+      offCtx.fillStyle = "#ffffff";
+      offCtx.fillRect(0, 0, canvasW, canvasH);
+
+      const renderTask = pdfPage.render({
+        canvas: offscreen,
+        canvasContext: offCtx,
+        viewport,
+        transform: [1, 0, 0, 1, -offsetX, -offsetY],
+        background: "#ffffff",
+      });
+      tileRenderTaskRef.current = renderTask;
+
+      await renderTask.promise;
+      if (jobId !== tileJobIdRef.current) return;
+      tileRenderTaskRef.current = null;
+
+      pendingTileDrawRef.current = { offscreen, page: closest };
+      setHdTile({
+        page: closest,
+        left: localLeft,
+        top: localTop,
+        width: localWidth,
+        height: localHeight,
+      });
+    } catch (err: any) {
+      if (err?.name !== "RenderingCancelledException") {
+        // Leave base canvas visible on transient error
+        tileRenderTaskRef.current = null;
+      }
+    }
+  }, [numPages, cancelTileRender]);
+
+  const scheduleTileRefresh = useCallback((delayMs = 150) => {
+    if (zoomDebounceRef.current) window.clearTimeout(zoomDebounceRef.current);
+    zoomDebounceRef.current = window.setTimeout(() => {
+      void renderHdViewportTile();
+    }, delayMs);
+  }, [renderHdViewportTile]);
+
+  const fitPageToView = useCallback((pageNum: number, animationMs = 0) => {
+    const api = transformRef.current;
+    const container = wrapperContainerRef.current;
+    const el = document.getElementById(`pdf-page-${pageNum}`);
+    if (!api || !container || !el) return;
+
+    const cW = container.clientWidth;
+    const cH = container.clientHeight;
+    const pW = el.offsetWidth || BASE_PAGE_WIDTH;
+    const pH = el.offsetHeight || 1000;
+    if (cW <= 0 || cH <= 0 || pW <= 0 || pH <= 0) return;
+
+    cancelTileRender();
+    pendingTileDrawRef.current = null;
+    setHdTile(null);
+
+    const padding = 24;
+    const fitScale = Math.max(0.15, Math.min(1.5, Math.min((cW - padding) / pW, (cH - padding) / pH)));
+    api.zoomToElement(el, fitScale, animationMs);
+    setFocusedPage(pageNum);
+    scheduleTileRefresh(animationMs + 180);
+  }, [cancelTileRender, scheduleTileRefresh]);
 
   useImperativeHandle(ref, () => ({
-    zoomIn:         () => transformRef.current?.zoomIn(),
-    zoomOut:        () => transformRef.current?.zoomOut(),
-    resetTransform: () => transformRef.current?.resetTransform(),
+    zoomIn: () => {
+      transformRef.current?.zoomIn(0.45);
+      scheduleTileRefresh(320);
+    },
+    zoomOut: () => {
+      transformRef.current?.zoomOut(0.45);
+      scheduleTileRefresh(320);
+    },
+    resetTransform: () => fitPageToView(focusedPage || 1, 350),
   }));
+
+  useEffect(() => {
+    return () => {
+      if (zoomDebounceRef.current) window.clearTimeout(zoomDebounceRef.current);
+      cancelTileRender();
+    };
+  }, [cancelTileRender]);
+
+  const handleTransformActivity = useCallback(() => {
+    scheduleTileRefresh(150);
+  }, [scheduleTileRefresh]);
+
+  // Reset auto-fit and HD tile whenever document URL changes
+  useEffect(() => {
+    hasAutoFittedRef.current = false;
+    lastJumpRef.current = undefined;
+    pdfDocRef.current = null;
+    cancelTileRender();
+    pendingTileDrawRef.current = null;
+    setHdTile(null);
+    setPageSizes({});
+    setFocusedPage(1);
+  }, [url, cancelTileRender]);
 
   // focus management
   useEffect(() => {
@@ -147,13 +395,21 @@ const DiagramPdfViewer = forwardRef(({ url, jumpToPage, initialSearch, isSearchO
     setTimeout(() => tryCenter(), 80);
   }, [activeIdx, matches]);
 
-  // ── Jump to page ──────────────────────────────────────────────────────────
+  // ── Auto-fit on initial load & jump to page ───────────────────────────────
   useEffect(() => {
-    if (jumpToPage && numPages > 0) {
-      const el = document.getElementById(`pdf-page-${jumpToPage}`);
-      if (el && transformRef.current) transformRef.current.zoomToElement(el, 0.8, 800);
+    const targetPage = jumpToPage || 1;
+    const isNewJump = jumpToPage !== undefined && jumpToPage !== lastJumpRef.current;
+    if (numPages > 0 && pageSizes[targetPage] && (!hasAutoFittedRef.current || isNewJump)) {
+      const animate = hasAutoFittedRef.current;
+      hasAutoFittedRef.current = true;
+      lastJumpRef.current = jumpToPage;
+      setFocusedPage(targetPage);
+      const t = window.setTimeout(() => {
+        fitPageToView(targetPage, animate ? 450 : 0);
+      }, 120);
+      return () => window.clearTimeout(t);
     }
-  }, [jumpToPage, numPages]);
+  }, [jumpToPage, numPages, pageSizes, fitPageToView]);
 
   return (
     <div className="flex flex-col h-full bg-transparent relative overflow-hidden group/canvas">
@@ -217,24 +473,33 @@ const DiagramPdfViewer = forwardRef(({ url, jumpToPage, initialSearch, isSearchO
       </div>
 
       {/* ── Viewer ── */}
-      <div className="flex-1 overflow-hidden relative touch-none">
+      <div ref={wrapperContainerRef} className="flex-1 overflow-hidden relative touch-none">
         <TransformWrapper
           ref={transformRef}
-          initialScale={1} minScale={0.05} maxScale={10}
-          centerOnInit smooth limitToBounds={false}
-          panning={{ velocityDisabled:false, activateKeys:[] }}
-          wheel={{ step:0.1 }}
-          doubleClick={{ disabled:false }}
+          initialScale={0.5}
+          minScale={0.12}
+          maxScale={12}
+          smooth
+          limitToBounds={false}
+          panning={{ velocityDisabled: false, activationKeys: [] }}
+          wheel={{ step: 0.14 }}
+          doubleClick={{ disabled: false, step: 0.8 }}
+          onTransform={handleTransformActivity}
+          onZoomStop={handleTransformActivity}
+          onPanningStop={handleTransformActivity}
         >
           {() => (
             <TransformComponent
-              wrapperStyle={{ width:"100%", height:"100%" }}
-              contentStyle={{ width:"100%", minHeight:"100%", display:"flex", justifyContent:"center" }}
+              wrapperStyle={{ width: "100%", height: "100%" }}
+              contentStyle={{ width: "fit-content", height: "fit-content", display: "flex", justifyContent: "center" }}
             >
-              <div className="py-24 px-4 sm:px-24 flex flex-col items-center gap-24">
+              <div className="p-8 sm:p-16 flex flex-col items-center gap-16">
                 <Document
                   file={url}
-                  onLoadSuccess={doc => setNumPages(doc.numPages)}
+                  onLoadSuccess={(doc) => {
+                    pdfDocRef.current = doc;
+                    setNumPages(doc.numPages);
+                  }}
                   loading={
                     <div className="flex flex-col items-center justify-center p-20 gap-4">
                       <Loader2 className="h-10 w-10 animate-spin text-primary" />
@@ -245,31 +510,65 @@ const DiagramPdfViewer = forwardRef(({ url, jumpToPage, initialSearch, isSearchO
                   }
                   error={<div className="p-12 text-center text-destructive font-bold">{t("diagram.pdfErrorTitle")}</div>}
                 >
-                  {Array.from({ length: numPages }, (_, i) => (
-                    <div key={i+1} id={`pdf-page-${i+1}`} className="relative mb-32 last:mb-0">
-                      <Page
-                        pageNumber={i+1}
-                        renderTextLayer={false}
-                        renderAnnotationLayer={false}
-                        renderMode="canvas"
-                        devicePixelRatio={Math.min(2, window.devicePixelRatio || 1)}
-                        width={Math.min(window.innerWidth * 1.25, 1600)}
-                        className={
-                          preserveColors
-                            ? "diagram-page-preserve shadow-[0_40px_100px_-30px_rgba(0,0,0,0.45)] bg-white border border-border/50"
-                            : "diagram-page-technical shadow-[0_80px_160px_-40px_rgba(0,0,0,0.6)] bg-white border border-border/50"
-                        }
-                      />
-                      {/* SVG overlay — فقط لمخطط العمليات المفهرس */}
-                      {enableIndex && (
-                        <PageOverlay
-                          page={i+1}
-                          matches={matches}
-                          activeIdx={activeIdx}
+                  {Array.from({ length: numPages }, (_, i) => {
+                    const pageNum = i + 1;
+                    const ps = pageSizes[pageNum];
+                    const dispW = BASE_PAGE_WIDTH;
+                    const dispH = ps ? (ps.h / ps.w) * dispW : 1000;
+                    const nativeDpr = Math.min(2.5, window.devicePixelRatio || 1);
+                    const baseSafeDpr = computeSafeDpr(dispW, dispH, Math.max(1.75, nativeDpr));
+
+                    return (
+                      <div key={pageNum} id={`pdf-page-${pageNum}`} className="relative mb-16 last:mb-0">
+                        <Page
+                          pageNumber={pageNum}
+                          renderTextLayer={false}
+                          renderAnnotationLayer={false}
+                          renderMode="canvas"
+                          canvasBackground="#ffffff"
+                          width={dispW}
+                          devicePixelRatio={baseSafeDpr}
+                          onLoadSuccess={(page) => {
+                            const vp = page.getViewport({ scale: 1 });
+                            setPageSizes((prev) =>
+                              prev[pageNum] ? prev : { ...prev, [pageNum]: { w: vp.width, h: vp.height } },
+                            );
+                          }}
+                          className={
+                            preserveColors
+                              ? "diagram-page-preserve shadow-[0_30px_90px_-25px_rgba(0,0,0,0.4)] bg-white border border-border/50"
+                              : "diagram-page-technical shadow-[0_40px_120px_-30px_rgba(0,0,0,0.5)] bg-white border border-border/50"
+                          }
                         />
-                      )}
-                    </div>
-                  ))}
+                        {/* Razor-sharp vector viewport tile overlay when zoomed past base resolution */}
+                        {hdTile && hdTile.page === pageNum && (
+                          <canvas
+                            ref={tileCanvasRef}
+                            data-hd-tile="true"
+                            className={preserveColors ? "diagram-tile-preserve" : "diagram-tile-technical"}
+                            style={{
+                              position: "absolute",
+                              left: hdTile.left,
+                              top: hdTile.top,
+                              width: hdTile.width,
+                              height: hdTile.height,
+                              pointerEvents: "none",
+                              zIndex: 5,
+                              backgroundColor: "#ffffff",
+                            }}
+                          />
+                        )}
+                        {/* SVG overlay — فقط لمخطط العمليات المفهرس */}
+                        {enableIndex && (
+                          <PageOverlay
+                            page={pageNum}
+                            matches={matches}
+                            activeIdx={activeIdx}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
                 </Document>
               </div>
             </TransformComponent>
@@ -278,8 +577,8 @@ const DiagramPdfViewer = forwardRef(({ url, jumpToPage, initialSearch, isSearchO
       </div>
 
       <style dangerouslySetInnerHTML={{ __html: `
-        .diagram-page-technical canvas, .diagram-page-preserve canvas { filter:contrast(1.02) brightness(1.02); display:block; }
-        .dark .diagram-page-technical canvas { filter:invert(0.9) hue-rotate(180deg) brightness(1.1) contrast(1.1) grayscale(0.1) !important; }
+        .diagram-page-technical canvas, .diagram-page-preserve canvas { display:block; max-width:none; }
+        .dark .diagram-page-technical canvas, .dark .diagram-tile-technical { filter:invert(0.9) hue-rotate(180deg) brightness(1.08) contrast(1.08) !important; }
         @keyframes pdf-pulse { 0%{transform:scale(0.6);opacity:0.9} 100%{transform:scale(2.2);opacity:0} }
       `}} />
     </div>

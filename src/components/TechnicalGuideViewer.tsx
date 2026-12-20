@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Document, Page, pdfjs } from "react-pdf";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,22 @@ import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+
+const MAX_CANVAS_SIDE = 4096;
+const MAX_CANVAS_AREA = 15_000_000;
+
+function computeSafeDpr(
+  displayWidth: number,
+  displayHeight: number,
+  desiredDpr: number,
+): number {
+  const safeW = Math.max(1, displayWidth);
+  const safeH = Math.max(1, displayHeight);
+  const maxBySide = MAX_CANVAS_SIDE / Math.max(safeW, safeH);
+  const maxByArea = Math.sqrt(MAX_CANVAS_AREA / (safeW * safeH));
+  const clampedMax = Math.max(0.5, Math.min(maxBySide, maxByArea));
+  return Math.max(0.5, Math.min(desiredDpr, clampedMax));
+}
 
 const CHAPTERS = [
   { page: 1, titleAr: "الغلاف", titleEn: "Cover" },
@@ -60,6 +76,7 @@ export default function TechnicalGuideViewer({ url, isWide, onToggleWide }: Prop
   const [pageInput, setPageInput] = useState("1");
   const [scale, setScale] = useState(1);
   const [containerWidth, setContainerWidth] = useState(720);
+  const [pageAspect, setPageAspect] = useState(1.414); // default A4 height/width
   const [isTocOpen, setIsTocOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -71,13 +88,23 @@ export default function TechnicalGuideViewer({ url, isWide, onToggleWide }: Prop
     const updateWidth = () => {
       if (containerRef.current) {
         const w = containerRef.current.clientWidth - 24;
-        setContainerWidth(Math.max(260, Math.min(w, 920)));
+        setContainerWidth(Math.max(260, Math.min(w, 820)));
       }
     };
     updateWidth();
     window.addEventListener("resize", updateWidth);
     return () => window.removeEventListener("resize", updateWidth);
   }, [isWide]);
+
+  const renderedWidth = Math.round(containerWidth * scale);
+  const renderedHeight = Math.round(renderedWidth * pageAspect);
+
+  const safeDpr = useMemo(() => {
+    const nativeDpr = window.devicePixelRatio || 1;
+    // Always supersample at least 2x so fine Arabic text, tables, and embedded diagrams stay razor sharp
+    const desired = Math.max(2, Math.min(3, nativeDpr * (scale >= 1.5 ? 1.25 : 1.5)));
+    return computeSafeDpr(renderedWidth, renderedHeight, desired);
+  }, [renderedWidth, renderedHeight, scale]);
 
   const goToPage = (p: number) => {
     if (!numPages) return;
@@ -193,7 +220,7 @@ export default function TechnicalGuideViewer({ url, isWide, onToggleWide }: Prop
             variant="ghost"
             size="icon"
             className="h-8 w-8"
-            onClick={() => setScale((s) => Math.max(0.6, +(s - 0.2).toFixed(2)))}
+            onClick={() => setScale((s) => Math.max(0.5, +(s - 0.25).toFixed(2)))}
             title="Zoom out"
           >
             <ZoomOut className="h-4 w-4" />
@@ -205,7 +232,7 @@ export default function TechnicalGuideViewer({ url, isWide, onToggleWide }: Prop
             variant="ghost"
             size="icon"
             className="h-8 w-8"
-            onClick={() => setScale((s) => Math.min(2.4, +(s + 0.2).toFixed(2)))}
+            onClick={() => setScale((s) => Math.min(3.25, +(s + 0.25).toFixed(2)))}
             title="Zoom in"
           >
             <ZoomIn className="h-4 w-4" />
@@ -246,10 +273,11 @@ export default function TechnicalGuideViewer({ url, isWide, onToggleWide }: Prop
         </div>
       </div>
 
-      {/* Single-Page Scrollable Reader */}
+      {/* Block scroll container (avoids flexbox left/right edge clipping when zoomed!) */}
       <div
         ref={containerRef}
-        className="flex-1 overflow-auto p-3 sm:p-5 flex justify-center items-start"
+        dir="ltr"
+        className="flex-1 overflow-auto p-3 sm:p-5"
       >
         <Document
           file={url}
@@ -269,22 +297,32 @@ export default function TechnicalGuideViewer({ url, isWide, onToggleWide }: Prop
             </div>
           }
         >
-          <div className="bg-white shadow-xl border border-border/60 rounded-lg overflow-hidden">
+          <div className="mx-auto w-fit bg-white shadow-xl border border-border/60 rounded-lg overflow-hidden">
             <Page
               pageNumber={pageNumber}
-              width={Math.round(containerWidth * scale)}
-              devicePixelRatio={Math.min(2, window.devicePixelRatio || 1)}
+              width={renderedWidth}
+              devicePixelRatio={safeDpr}
+              canvasBackground="#ffffff"
               renderTextLayer={false}
               renderAnnotationLayer={false}
+              onLoadSuccess={(page) => {
+                const vp = page.getViewport({ scale: 1 });
+                if (vp.width > 0 && vp.height > 0) setPageAspect(vp.height / vp.width);
+              }}
               loading={
                 <div className="flex items-center justify-center py-32 px-16">
                   <Loader2 className="h-7 w-7 animate-spin text-primary" />
                 </div>
               }
+              className="guide-page-sharp"
             />
           </div>
         </Document>
       </div>
+
+      <style dangerouslySetInnerHTML={{ __html: `
+        .guide-page-sharp canvas { display: block; max-width: none; }
+      `}} />
     </div>
   );
 }
