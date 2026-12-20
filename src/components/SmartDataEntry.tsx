@@ -27,9 +27,10 @@ import { cn } from "@/lib/utils";
 interface SmartDataEntryProps {
   hours: string[];
   onDataExtracted: (hour: string, levels: Record<string, number | null>) => void;
+  iconOnly?: boolean;
 }
 
-export function SmartDataEntry({ hours, onDataExtracted }: SmartDataEntryProps) {
+export function SmartDataEntry({ hours, onDataExtracted, iconOnly = false }: SmartDataEntryProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -179,9 +180,18 @@ export function SmartDataEntry({ hours, onDataExtracted }: SmartDataEntryProps) 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-2 bg-primary/10 text-primary border-primary/20 hover:bg-primary/20">
+        <Button
+          variant="outline"
+          size={iconOnly ? "icon" : "sm"}
+          title={t("vision.title")}
+          aria-label={t("vision.title")}
+          className={cn(
+            "bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 shrink-0",
+            iconOnly ? "h-8 w-8" : "gap-2",
+          )}
+        >
           <ScanLine className="h-4 w-4" />
-          {t("vision.title")}
+          {!iconOnly && t("vision.title")}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">

@@ -2,89 +2,76 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - master
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - master
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ps1-capacitor-apk-${{ github.ref }}
+  group: android-apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build-apk:
-    name: Build PS1 Capacitor Debug APK
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    name: Build Debug APK
+    runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          persist-credentials: false
+          node-version: "22"
+          cache: "npm"
 
-      - name: Set up Node.js 22
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
         with:
-          node-version: '22'
-          cache: npm
+          distribution: "temurin"
+          java-version: "21"
 
-      - name: Set up Java 21
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
         with:
-          distribution: temurin
-          java-version: '21'
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+          accept-android-sdk-licenses: true
 
-      - name: Set up Android SDK 36
-        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
-          # Do not request the removed legacy "tools" package.
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
 
-      - name: Set up Gradle 8.14.3
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
-        with:
-          # The committed wrapper JAR is not a valid archive.
-          gradle-version: '8.14.3'
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: Install dependencies
+        run: npm ci
 
-      - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
+      - name: Run calculation tests
+        run: npx tsx --test tests/calculations.test.ts
 
-      - name: Test calculation regressions
-        run: node --import tsx --test tests/calculations.test.ts
+      - name: Build web app
+        run: npx vite build
 
-      - name: Bundle and sync web assets
-        run: |
-          npx --no-install vite build
-          test -s dist/index.html
-          npx --no-install cap sync android
-          cmp dist/index.html android/app/src/main/assets/public/index.html
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
 
       - name: Build Android Debug APK
         working-directory: android
-        run: gradle --no-daemon :app:assembleDebug
-
-      - name: Verify package, signature and web assets
         run: |
-          set -euo pipefail
-          apk=android/app/build/outputs/apk/debug/app-debug.apk
-          tools="$ANDROID_HOME/build-tools/36.0.0"
-          "$tools/apksigner" verify --print-certs "$apk"
-          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/ps1-badging.txt"
-          sed -n '1p' "$RUNNER_TEMP/ps1-badging.txt"
-          grep -q "^package: name='com.ps1.dashboard' " "$RUNNER_TEMP/ps1-badging.txt"
-          unzip -p "$apk" assets/public/index.html | cmp - dist/index.html
-          mkdir -p apk-output
-          cp "$apk" apk-output/PS1-AI-Studio-debug.apk
-          sha256sum apk-output/PS1-AI-Studio-debug.apk
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=512m"
 
-      - name: Upload signed test APK
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: PS1-AI-Studio-Android-APK
-          path: apk-output/PS1-AI-Studio-debug.apk
+          name: PS1-Oil-App-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30

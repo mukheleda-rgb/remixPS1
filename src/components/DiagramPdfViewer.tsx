@@ -34,10 +34,12 @@ interface Props {
   initialSearch?: { query: string; id: string } | null;
   isSearchOpenExternally?: boolean;
   onSearchClose?: () => void;
+  enableIndex?: boolean;
+  preserveColors?: boolean;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-const DiagramPdfViewer = forwardRef(({ url, jumpToPage, initialSearch, isSearchOpenExternally, onSearchClose }: Props, ref: React.Ref<any>) => {
+const DiagramPdfViewer = forwardRef(({ url, jumpToPage, initialSearch, isSearchOpenExternally, onSearchClose, enableIndex = true, preserveColors = false }: Props, ref: React.Ref<any>) => {
   const { t, i18n } = useTranslation();
   const isRtl = i18n.language === 'ar';
   
@@ -250,17 +252,22 @@ const DiagramPdfViewer = forwardRef(({ url, jumpToPage, initialSearch, isSearchO
                         renderTextLayer={false}
                         renderAnnotationLayer={false}
                         renderMode="canvas"
-                        devicePixelRatio={Math.min(2, window.devicePixelRatio)}
-                        scale={2.5}
-                        width={Math.min(window.innerWidth * 1.5, 1800)}
-                        className="diagram-page-technical shadow-[0_80px_160px_-40px_rgba(0,0,0,0.6)] bg-white border border-border/50"
+                        devicePixelRatio={Math.min(2, window.devicePixelRatio || 1)}
+                        width={Math.min(window.innerWidth * 1.25, 1600)}
+                        className={
+                          preserveColors
+                            ? "diagram-page-preserve shadow-[0_40px_100px_-30px_rgba(0,0,0,0.45)] bg-white border border-border/50"
+                            : "diagram-page-technical shadow-[0_80px_160px_-40px_rgba(0,0,0,0.6)] bg-white border border-border/50"
+                        }
                       />
-                       {/* SVG overlay — رسم فوق الـ canvas مباشرة */}
-                      <PageOverlay 
-                        page={i+1} 
-                        matches={matches} 
-                        activeIdx={activeIdx} 
-                      />
+                      {/* SVG overlay — فقط لمخطط العمليات المفهرس */}
+                      {enableIndex && (
+                        <PageOverlay
+                          page={i+1}
+                          matches={matches}
+                          activeIdx={activeIdx}
+                        />
+                      )}
                     </div>
                   ))}
                 </Document>
@@ -271,7 +278,7 @@ const DiagramPdfViewer = forwardRef(({ url, jumpToPage, initialSearch, isSearchO
       </div>
 
       <style dangerouslySetInnerHTML={{ __html: `
-        .diagram-page-technical canvas { filter:contrast(1.02) brightness(1.02); display:block; }
+        .diagram-page-technical canvas, .diagram-page-preserve canvas { filter:contrast(1.02) brightness(1.02); display:block; }
         .dark .diagram-page-technical canvas { filter:invert(0.9) hue-rotate(180deg) brightness(1.1) contrast(1.1) grayscale(0.1) !important; }
         @keyframes pdf-pulse { 0%{transform:scale(0.6);opacity:0.9} 100%{transform:scale(2.2);opacity:0} }
       `}} />

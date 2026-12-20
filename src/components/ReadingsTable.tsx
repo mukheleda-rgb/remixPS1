@@ -11,6 +11,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
   Trash2,
   Plus,
   X,
@@ -20,6 +25,7 @@ import {
   ClipboardPaste,
   AlertTriangle,
   Filter,
+  Database,
 } from "lucide-react";
 import { useState, Fragment, useMemo } from "react";
 import { toast } from "sonner";
@@ -61,6 +67,7 @@ export function ReadingsTable({
   const isRtl = i18n.language === "ar";
   const [newTank, setNewTank] = useState("");
   const [bonusInput, setBonusInput] = useState<string>("");
+  const [isAddTankOpen, setIsAddTankOpen] = useState(false);
   const [clipboard, setClipboard] = useState<Record<string, number | null> | null>(null);
   const [tankFilter, setTankFilter] = useState<string>("all");
   
@@ -118,6 +125,7 @@ export function ReadingsTable({
     onAddTank(name, bonus);
     setNewTank("");
     setBonusInput("");
+    setIsAddTankOpen(false);
   };
 
   const handleClearAll = () => {
@@ -128,19 +136,27 @@ export function ReadingsTable({
 
   return (
     <div className="rounded-2xl border bg-card shadow-[var(--shadow-card)]">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 text-start">
-        <div>
-          <h3 className="text-base font-bold text-foreground">{t("tables.readingsTableTitle")}</h3>
-          <p className="text-xs text-muted-foreground">{t("tables.readingsTableSubtitle")}</p>
+      <div className="flex flex-row items-center justify-between gap-2 border-b px-3 sm:px-5 py-3 text-start">
+        <div className="min-w-0">
+          <h3 className="text-sm sm:text-base font-bold text-foreground truncate">{t("tables.readingsTableTitle")}</h3>
+          <p className="text-[11px] sm:text-xs text-muted-foreground truncate hidden sm:block">{t("tables.readingsTableSubtitle")}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto no-print">
-          {/* Filter */}
+        <div className="flex flex-nowrap items-center gap-1 sm:gap-1.5 no-print shrink-0">
+          {/* Filter (icon-only select trigger) */}
           <Select value={tankFilter} onValueChange={setTankFilter}>
-            <SelectTrigger className="h-8 w-full sm:w-[130px] text-xs">
-              <div className="flex items-center gap-1.5 truncate">
-                <Filter className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                <SelectValue placeholder={t("tables.filterByTank") || "تصفية الخزان"} />
-              </div>
+            <SelectTrigger
+              aria-label={t("tables.filterByTank") || "تصفية الخزان"}
+              title={
+                tankFilter === "all"
+                  ? t("tables.filterByTank") || "تصفية الخزان"
+                  : `${t("tables.filterByTank") || "تصفية"}: ${labels[tankFilter] || tankFilter}`
+              }
+              className={cn(
+                "h-8 w-8 p-0 justify-center shrink-0 [&>svg:last-child]:hidden",
+                tankFilter !== "all" && "border-primary bg-primary/10 text-primary",
+              )}
+            >
+              <Filter className="h-4 w-4 shrink-0" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("common.all")}</SelectItem>
@@ -152,62 +168,79 @@ export function ReadingsTable({
             </SelectContent>
           </Select>
 
-          {/* Smart Entry */}
+          {/* Smart Entry (icon-only) */}
           <SmartDataEntry
             hours={rows.map((r) => r.reading.hour)}
             onDataExtracted={handleSmartData}
+            iconOnly
           />
 
-          {/* Add custom tank group */}
-          <div className="flex items-center rounded-lg border border-border/70 bg-muted/30 p-0.5 shadow-sm">
-            <Input
-              value={newTank}
-              onChange={(e) => setNewTank(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleAddTank()}
-              placeholder={t("placeholders.tankName")}
-              className="h-7 w-20 sm:w-24 text-xs border-0 bg-transparent px-2 shadow-none focus-visible:ring-0 focus-visible:bg-background rounded"
-            />
-            <div className="h-4 w-px bg-border/60 shrink-0" />
-            <Input
-              id="bonus-cap"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              value={bonusInput}
-              onChange={(e) => setBonusInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleAddTank()}
-              placeholder={t("labels.bonusCapacity") || "طاقة إضافية"}
-              title={t("labels.bonusCapacity") || "طاقة إضافية"}
-              className="h-7 w-20 sm:w-24 text-xs border-0 bg-transparent px-2 text-right tabular-nums shadow-none focus-visible:ring-0 focus-visible:bg-background rounded"
-            />
-            <Button
-              onClick={handleAddTank}
-              size="sm"
-              variant="ghost"
-              className="h-7 px-2.5 text-xs font-semibold gap-1 hover:bg-background shrink-0"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>{t("buttons.addTank")}</span>
-            </Button>
-          </div>
+          {/* Add Custom Tank (icon button opening popover) */}
+          <Popover open={isAddTankOpen} onOpenChange={setIsAddTankOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                size="icon"
+                variant="outline"
+                title={t("buttons.addTank")}
+                aria-label={t("buttons.addTank")}
+                className="h-8 w-8 shrink-0"
+              >
+                <Database className="h-4 w-4" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-60 p-3 space-y-2.5" align="end">
+              <p className="text-xs font-bold text-foreground">{t("buttons.addTank")}</p>
+              <Input
+                value={newTank}
+                onChange={(e) => setNewTank(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleAddTank()}
+                placeholder={t("placeholders.tankName")}
+                className="h-8 text-xs"
+              />
+              <Input
+                id="bonus-cap"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                value={bonusInput}
+                onChange={(e) => setBonusInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleAddTank()}
+                placeholder={t("labels.bonusCapacity") || "طاقة إضافية"}
+                title={t("labels.bonusCapacity") || "طاقة إضافية"}
+                className="h-8 text-xs text-right tabular-nums"
+              />
+              <Button onClick={handleAddTank} size="sm" className="w-full h-8 text-xs font-bold gap-1">
+                <Plus className="h-3.5 w-3.5" />
+                {t("buttons.addTank")}
+              </Button>
+            </PopoverContent>
+          </Popover>
 
-          <div className="h-5 w-px bg-border/60 hidden md:block" />
+          <div className="h-5 w-px bg-border/60 shrink-0 mx-0.5" />
 
-          {/* Add Reading Button */}
-          <Button onClick={onAdd} size="sm" className="h-8 gap-1.5 text-xs font-bold shadow-sm shrink-0">
-            <Plus className="h-4 w-4" /> {t("buttons.addReading")}
+          {/* Add Reading Button (icon-only) */}
+          <Button
+            onClick={onAdd}
+            size="icon"
+            title={t("buttons.addReading")}
+            aria-label={t("buttons.addReading")}
+            className="h-8 w-8 shadow-sm shrink-0"
+          >
+            <Plus className="h-4 w-4" />
           </Button>
 
-          {/* Reset All Button */}
+          {/* Reset All Button (icon-only) */}
           {onClearAll && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button
-                  size="sm"
+                  size="icon"
                   variant="outline"
-                  className="h-8 gap-1.5 text-xs text-destructive hover:bg-destructive/10 shrink-0"
+                  title={t("buttons.resetAll")}
+                  aria-label={t("buttons.resetAll")}
+                  className="h-8 w-8 text-destructive hover:bg-destructive/10 shrink-0"
                 >
-                  <Eraser className="h-4 w-4" /> {t("buttons.resetAll")}
+                  <Eraser className="h-4 w-4" />
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>

@@ -68,7 +68,6 @@ import {
   ArrowUpFromLine,
   X,
   Share2,
-  ArrowUpDown,
 } from "lucide-react";
 import { useTheme } from "@/hooks/use-theme";
 import { useLocalStorageState } from "@/hooks/use-local-storage";
@@ -335,16 +334,6 @@ function Dashboard() {
 
   const latest = useMemo(() => [...rows].reverse().find((r) => r.totalStockM3 != null), [rows]);
   const fillPct = latest?.totalStockM3 ? (latest.totalStockM3 / totalCapacity) * 100 : 0;
-
-  // Selected reading row for tank status drag-to-adjust, linked with readings table
-  const [selectedReadingId, setSelectedReadingId] = useState<string>("");
-  const activeReading = useMemo(() => {
-    if (selectedReadingId) {
-      const found = readings.find((r) => r.id === selectedReadingId);
-      if (found) return found;
-    }
-    return latest?.reading ?? readings[readings.length - 1] ?? readings[0];
-  }, [readings, selectedReadingId, latest]);
 
   const chartData = useMemo(() => {
     return rows
@@ -765,33 +754,10 @@ function Dashboard() {
               </section>
 
               <section>
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-bold tracking-tight text-foreground">
-                      {t("tanks.currentStatus")}
-                    </h2>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    {/* Linked Reading Hour Selector */}
-                    <div className="flex items-center gap-1.5 rounded-lg border bg-card px-2.5 py-1 text-xs shadow-sm">
-                      <span className="text-muted-foreground font-semibold text-[11px]">
-                        {isRtl ? "القراءة المرتبطة:" : "Linked Row:"}
-                      </span>
-                      <select
-                        value={activeReading?.id ?? ""}
-                        onChange={(e) => setSelectedReadingId(e.target.value)}
-                        className="h-6 rounded bg-transparent font-bold text-foreground text-xs focus:outline-none cursor-pointer"
-                        title={isRtl ? "تحديد وقت القراءة التي يتم تحديثها في الجدول" : "Select reading row to update"}
-                      >
-                        {readings.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.hour}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <h2 className="text-lg font-bold tracking-tight text-foreground">
+                    {t("tanks.currentStatus")}
+                  </h2>
                 </div>
 
                 <div className="grid gap-2 grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-6 xl:grid-cols-8">
@@ -801,14 +767,9 @@ function Dashboard() {
                       <TankCard
                         key={tk}
                         tank={tk}
-                        level={activeReading?.levels[tk] ?? null}
+                        level={latest?.reading.levels[tk] ?? null}
                         diff={latest?.diffs[tk] ?? null}
                         maxLevel={maxLvl}
-                        onLevelChange={(tankName, newLvl) => {
-                          if (activeReading) {
-                            updateLevel(activeReading.id, tankName, newLvl);
-                          }
-                        }}
                       />
                     );
                   })}
@@ -817,14 +778,9 @@ function Dashboard() {
                       key={tk}
                       tank={tk}
                       custom
-                      level={activeReading?.levels[tk] ?? null}
+                      level={latest?.reading.levels[tk] ?? null}
                       diff={latest?.diffs[tk] ?? null}
                       maxLevel={1800}
-                      onLevelChange={(tankName, newLvl) => {
-                        if (activeReading) {
-                          updateLevel(activeReading.id, tankName, newLvl);
-                        }
-                      }}
                     />
                   ))}
                 </div>

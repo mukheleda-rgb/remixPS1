@@ -1,5 +1,9 @@
 {
 	"appId": "com.ps1.dashboard",
-	"appName": "محطة الضخ PS1",
-	"webDir": "dist"
+	"appName": "PS1 Oil App",
+	"webDir": "dist",
+	"bundledWebRuntime": false,
+	"server": {
+		"androidScheme": "https"
+	}
 }
