@@ -21,8 +21,8 @@ android {
         applicationId = "com.mokhalad.ps1engineer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 50
-        versionName = "0.32.0"
+        versionCode = 51
+        versionName = "0.32.1"
     }
     buildFeatures { compose = true }
     splits {

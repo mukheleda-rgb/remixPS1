@@ -1,8 +1,11 @@
 package com.mokhalad.ps1engineer
 
 import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.util.AtomicFile
+import android.util.Log
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -19,6 +22,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.InputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +30,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal const val MAX_SIMULATOR_BYTES = 2 * 1024 * 1024
+private const val SIMULATOR_LOG_TAG = "PS1Simulator"
+
+private class LocalSimulatorDocument : ActivityResultContracts.OpenDocument() {
+    override fun createIntent(context: Context, input: Array<String>): Intent =
+        super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+}
 
 internal fun validateSimulatorHtml(input: InputStream): ByteArray {
     val result = ByteArrayOutputStream()
@@ -84,19 +94,25 @@ internal fun SimulatorScreen(ar: Boolean, modifier: Modifier = Modifier) {
     LaunchedEffect(source) {
         try {
             html = withContext(Dispatchers.IO) {
-                if (source.baseFile.isFile) {
+                // AtomicFile.openRead() also recovers a previous interrupted write.
+                try {
                     source.openRead().use { validateSimulatorHtml(it).toString(Charsets.UTF_8) }
-                } else null
+                } catch (e: FileNotFoundException) {
+                    if (source.baseFile.exists()) throw e
+                    null
+                }
             }
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w(SIMULATOR_LOG_TAG, "Saved offline simulator could not be read", e)
             error = true
         } finally {
             busy = false
         }
     }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    val contract = remember { LocalSimulatorDocument() }
+    val picker = rememberLauncherForActivityResult(contract) { uri ->
         if (uri != null && !busy) {
             busy = true
             error = false
@@ -119,7 +135,8 @@ internal fun SimulatorScreen(ar: Boolean, modifier: Modifier = Modifier) {
                     revision++
                 } catch (e: CancellationException) {
                     throw e
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Log.w(SIMULATOR_LOG_TAG, "Offline simulator import failed", e)
                     error = true
                 } finally {
                     busy = false
