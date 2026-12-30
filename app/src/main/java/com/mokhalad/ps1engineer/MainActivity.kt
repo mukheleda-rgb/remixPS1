@@ -202,6 +202,8 @@ private fun EngineerApp(exit:()->Unit) {
                                 AdvisoryScreen(ar,reportDate,Modifier.weight(1f).fillMaxWidth()){page->parentSection=section;guidePage=page;section=Section("الدليل الفني","Technical guide","▣")}
                             } else if (section!!.en == "Technical guide") {
                                 DiagramWorkspace(ar, Modifier.weight(1f).fillMaxWidth(), startWithGuide = true, initialPage = guidePage)
+                            } else if (section!!.en == "Hydraulic simulator") {
+                                SimulatorScreen(ar, Modifier.weight(1f).fillMaxWidth())
                             } else if (section!!.en == "Diagrams") {
                                 DiagramWorkspace(ar, Modifier.weight(1f).fillMaxWidth(), initialPage = diagramPage, locate = diagramLocate)
                             } else if (section!!.en == "Valves") {
@@ -261,7 +263,7 @@ private fun EngineerApp(exit:()->Unit) {
                                         when(page){
                                             0 -> StationDashboard(ar,panel,accent,if(transparent)alpha else 1f,grid,reportDate,{changeDate(it)},{section=it},{scope.launch{pager.animateScrollToPage(1)}})
                                             1 -> ReadingOverview(ar,panel,accent,if(transparent)alpha else 1f,reportDate,{changeDate(it)},{section=it},pager.settledPage==1&&!pager.isScrollInProgress)
-                                            2 -> StationLinks(ar,listOf(Section("المخططات الفنية","Diagrams","⌘"),Section("الدليل الفني","Technical guide","▣"),Section("المساعد الاستشاري","AI assistant","✦")),accent,panel,if(transparent)alpha else 1f,{diagramLocate=null;diagramPage=0;guidePage=0;section=it})
+                                            2 -> StationLinks(ar,listOf(Section("المخططات الفنية","Diagrams","⌘"),Section("الدليل الفني","Technical guide","▣"),Section("محاكي الضخ","Hydraulic simulator","⇄"),Section("المساعد الاستشاري","AI assistant","✦")),accent,panel,if(transparent)alpha else 1f,{diagramLocate=null;diagramPage=0;guidePage=0;section=it})
                                             3 -> StationLinks(ar,listOf(Section("سجل الصمامات","Valves","◇"),Section("المضخات","Pumps","◉"),Section("التوربينات","Turbines","✳"),Section("المنظومات المساندة","Auxiliary systems","⊕")),accent,panel,if(transparent)alpha else 1f,{section=it})
                                             else -> StationLinks(ar,listOf(Section("إدارة المهام","Tasks","✓"),Section("تسليم واستلام المناوبة","Shifts","◷"),Section("التنبيهات","Alerts","!"),Section("السلامة","Safety","△")),accent,panel,if(transparent)alpha else 1f,{section=it})
                                         }

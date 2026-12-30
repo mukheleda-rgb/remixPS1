@@ -110,7 +110,7 @@ jobs:
           PY
             bytes=$(stat -c %s "$apk")
             [[ "$bytes" -lt "$debug_bytes" ]]
-            cp "$apk" "apk-output/PS1-v0.31.2-$abi-$variant.apk"
+            cp "$apk" "apk-output/PS1-v0.32.0-$abi-$variant.apk"
             printf '%s %s: %s bytes, signer %s\n' "$abi" "$variant" "$bytes" "$digest" | tee -a "$GITHUB_STEP_SUMMARY"
           done
       - name: Clean temporary signing files
@@ -172,7 +172,7 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
           apk=smoke-input/debug/app-debug.apk
-          if [[ "$VARIANT" == qa ]]; then apk=smoke-input/optimized/PS1-v0.31.2-x86_64-qa.apk; fi
+          if [[ "$VARIANT" == qa ]]; then apk=smoke-input/optimized/PS1-v0.32.0-x86_64-qa.apk; fi
           adb install "$apk"
           if ! python3 qa/release/smoke.py; then
             adb exec-out screencap -p > "$RUNNER_TEMP/ps1-screen.png" || true
