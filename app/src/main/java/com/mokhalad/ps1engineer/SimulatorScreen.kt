@@ -71,13 +71,33 @@ private fun createSimulatorWebView(context: android.content.Context, html: Strin
         settings.mediaPlaybackRequiresUserGesture = true
         settings.allowFileAccessFromFileURLs = false
         settings.allowUniversalAccessFromFileURLs = false
+        // Serve exactly one validated, in-memory document. The old blanket
+        // interceptor also returned 403 for the initial loadDataWithBaseURL
+        // request on Android 35, leaving the saved simulator unreadable.
+        val documentUrl = "https://local-simulator.invalid/index.html"
+        val bytes = html.toByteArray(Charsets.UTF_8)
         webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
-            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse =
-                WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
+                if (request.isForMainFrame && request.method == "GET" &&
+                    request.url.toString() == documentUrl) {
+                    return WebResourceResponse("text/html", "UTF-8", 200, "OK",
+                        mapOf(
+                            "Cache-Control" to "no-store",
+                            "X-Content-Type-Options" to "nosniff",
+                            "Content-Security-Policy" to (
+                                "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; " +
+                                "img-src data:; font-src data:; connect-src 'none'; frame-src 'none'; " +
+                                "object-src 'none'; base-uri 'none'; form-action 'none'"
+                            )
+                        ), ByteArrayInputStream(bytes))
+                }
+                return WebResourceResponse("text/plain", "UTF-8", 403, "Blocked",
+                    emptyMap(), ByteArrayInputStream(ByteArray(0)))
+            }
         }
-        // No JavaScript interface, no credentialed origin, no network or filesystem access.
-        loadDataWithBaseURL("https://local-simulator.invalid/", html, "text/html", "UTF-8", null)
+        // No server is contacted, no filesystem or native JavaScript bridge.
+        loadUrl(documentUrl)
     }
 
 @Composable

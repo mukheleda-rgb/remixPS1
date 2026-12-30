@@ -221,8 +221,11 @@ fixture = """<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 </head><body style="background:#fff;color:#111">
 <p>PS1 offline test ready</p><button id="action">Run local test</button>
-<p id="result">Waiting</p>
-<script>document.getElementById('action').onclick = () => {
+<p id="result">Waiting</p><p id="network">Checking offline boundary</p>
+<script>fetch('https://example.invalid/ps1-smoke').then(() => {
+  document.getElementById('network').textContent = 'Unexpected network access';
+}).catch(() => { document.getElementById('network').textContent = 'Network access blocked'; });
+document.getElementById('action').onclick = () => {
   document.getElementById('result').textContent = 'PS1 local test passed';
 };</script></body></html>"""
 with tempfile.TemporaryDirectory() as tmp:
@@ -239,6 +242,7 @@ with tempfile.TemporaryDirectory() as tmp:
     tap(label("استيراد المحاكي", "Import simulator"))
     select_download(good.name)
     label("PS1 offline test ready")
+    label("Network access blocked")
     tap(label("Run local test"))
     label("PS1 local test passed")
     print("Simulator: user document picker, validated import, render and offline scripting passed.", flush=True)
