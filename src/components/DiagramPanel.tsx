@@ -19,6 +19,7 @@ import {
   Workflow,
   Gauge,
   BookOpen,
+  Activity,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { downloadUrl } from "@/lib/native-save";
@@ -31,7 +32,7 @@ import { Badge } from "@/components/ui/badge";
 const PdfViewer = lazy(() => import("./DiagramPdfViewer"));
 const TechnicalGuideViewer = lazy(() => import("./TechnicalGuideViewer"));
 
-type DocTab = "pfd" | "pumping" | "guide";
+type DocTab = "pfd" | "pumping" | "guide" | "simulator";
 
 interface Props {
   initialSearch?: { query: string; id: string } | null;
@@ -48,12 +49,14 @@ const DOC_URLS: Record<DocTab, string> = {
   pfd: "/assets/aistudio/process-flow-diagram-uniform-A1_2e38b48b.pdf",
   pumping: "/assets/aistudio/PUMPING_SYSTEM_ad6cb1d5.pdf",
   guide: "/assets/aistudio/PS1TechnicalGuide_after_split_44570e30.pdf",
+  simulator: "/simulator/PS1-Simulator-RPM.html",
 };
 
 const DOC_FILENAMES: Record<DocTab, string> = {
   pfd: "ps1-process-flow-diagram.pdf",
   pumping: "ps1-pumping-system.pdf",
   guide: "ps1-technical-guide.pdf",
+  simulator: "PS1-Simulator-RPM.html",
 };
 
 export function DiagramPanel({ initialSearch: propInitialSearch }: Props) {
@@ -122,9 +125,9 @@ export function DiagramPanel({ initialSearch: propInitialSearch }: Props) {
           : "bg-slate-50 dark:bg-slate-900/50",
       )}
     >
-      {/* Top Section Switcher: PFD / PUMPING SYSTEM / الدليل الفني */}
+      {/* Top Section Switcher: PFD / PUMPING SYSTEM / simulator / guide */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-background/95 backdrop-blur px-3 py-2 shrink-0 z-30">
-        <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar">
           <Button
             variant={activeDoc === "pfd" ? "default" : "outline"}
             size="sm"
@@ -142,6 +145,17 @@ export function DiagramPanel({ initialSearch: propInitialSearch }: Props) {
           >
             <Gauge className="h-3.5 w-3.5" />
             <span>{t("diagram.tabPumping")}</span>
+          </Button>
+          <Button
+            variant={activeDoc === "simulator" ? "default" : "outline"}
+            size="sm"
+            onClick={() => handleSwitchDoc("simulator")}
+            className="h-8 gap-1.5 text-xs font-bold shrink-0 rounded-xl"
+            data-testid="pumping-simulator-tab"
+            aria-pressed={activeDoc === "simulator"}
+          >
+            <Activity className="h-3.5 w-3.5" />
+            <span>{t("diagram.tabSimulator")}</span>
           </Button>
           <Button
             variant={activeDoc === "guide" ? "default" : "outline"}
@@ -176,7 +190,32 @@ export function DiagramPanel({ initialSearch: propInitialSearch }: Props) {
       </div>
 
       {/* Main Content Area */}
-      {activeDoc === "guide" ? (
+      {activeDoc === "simulator" ? (
+        <div className="flex flex-1 min-h-0 flex-col bg-background overflow-hidden">
+          <div className="flex items-center justify-between gap-2 px-3 py-2 border-b shrink-0">
+            <span className="text-xs text-muted-foreground">{t("diagram.simulatorNotice")}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              className="shrink-0 gap-1.5"
+              onClick={() => setIsWide((wide) => !wide)}
+              aria-label={isWide ? t("diagram.closeWide") : t("diagram.wideView")}
+              data-testid="pumping-simulator-wide"
+            >
+              {isWide ? <X className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+              {isWide ? t("diagram.closeWide") : t("diagram.wideView")}
+            </Button>
+          </div>
+          <iframe
+            src={DOC_URLS.simulator}
+            title={t("diagram.tabSimulator")}
+            sandbox="allow-scripts"
+            referrerPolicy="no-referrer"
+            className="block min-h-0 w-full flex-1 border-0"
+            data-testid="pumping-simulator-frame"
+          />
+        </div>
+      ) : activeDoc === "guide" ? (
         <div className="flex-1 min-h-0 overflow-hidden">
           {mounted ? (
             <Suspense

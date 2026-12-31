@@ -45,6 +45,8 @@ const resources = {
       "diagram.tabPfd": "مخطط العمليات (PFD)",
       "diagram.tabPumping": "PUMPING SYSTEM",
       "diagram.tabGuide": "الدليل الفني",
+      "diagram.tabSimulator": "محاكي الضخ",
+      "diagram.simulatorNotice": "نموذج تدريبي تقريبي، وليس مرجعاً للتشغيل.",
       "diagram.chapters": "الفصول",
       "nav.diagram": "المخططات",
       "app.description":
@@ -401,6 +403,8 @@ const resources = {
       "diagram.tabPfd": "Process Flow Diagram",
       "diagram.tabPumping": "PUMPING SYSTEM",
       "diagram.tabGuide": "Technical Guide",
+      "diagram.tabSimulator": "Pumping simulator",
+      "diagram.simulatorNotice": "Approximate training model, not an operational reference.",
       "diagram.chapters": "Chapters",
       "nav.diagram": "Diagrams",
       "app.description":

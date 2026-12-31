@@ -20,9 +20,9 @@ export default defineConfig({
     tsconfigPaths(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "apple-touch-icon.png", "mask-icon.svg", "diagram.pdf"],
+      includeAssets: ["favicon.ico", "apple-touch-icon.png", "mask-icon.svg", "diagram.pdf", "simulator/PS1-Simulator-RPM.html"],
       workbox: {
-        navigateFallbackDenylist: [/^\/api/],
+        navigateFallbackDenylist: [/^\/api/, /^\/simulator\//],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
       },
       manifest: {

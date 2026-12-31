@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>محاكي محطة الضخ PS1</title>
+<meta name="claude:search" content="محاكي تفاعلي تقريبي لمحطة ضخ نفط خام: خزانات ومضخات مساعدة وهيدران وتوربينات وصمامات وخط تصدير. يفتح المستخدم الصمامات ويشغل المضخات ويغير مستويات الخزانات ويرى الضغوط والتدفق.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#eef1f2;--card:#fff;--ink:#14252b;--mute:#5b6d73;--line:#b9c5c9;--oil:#9a5b00;--on:#14804a;--bad:#b42318;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1a1e;--card:#17262c;--ink:#e6eef0;--mute:#93a7ae;--line:#3a545d;--oil:#f0ad45;--on:#4fd18b;--bad:#ff8a7d;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1a1e;--card:#17262c;--ink:#e6eef0;--mute:#93a7ae;--line:#3a545d;--oil:#f0ad45;--on:#4fd18b;--bad:#ff8a7d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif}
+main{max-width:860px;margin:auto;padding:12px}h1{font-size:1.3rem;margin:4px 0}
+section,details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0}
+summary{cursor:pointer;font-weight:700}p{margin:4px 0;font-size:.85rem;color:var(--mute)}
+.w{overflow-x:auto;direction:ltr}#dg{min-width:640px;width:100%;display:block}
+svg text{fill:var(--ink);font-size:10px;text-anchor:middle}
+[data-k]{cursor:pointer}[data-k]:focus-visible{outline:2px solid var(--oil)}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
+.big div{border-bottom:3px solid var(--oil);font-size:.8rem}.big b{display:block;font-size:1.35rem;direction:ltr;text-align:right}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px}
+label{font-size:.8rem;color:var(--mute)}
+input,select,button{font:inherit;width:100%;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px}
+button{cursor:pointer}table{width:100%;border-collapse:collapse;font-size:.83rem;direction:rtl}td,th{padding:4px;border-bottom:1px solid var(--line);text-align:center}
+#al{color:var(--bad);font-weight:700}
+input[type=range]{padding:0;accent-color:var(--oil);min-height:32px}output{display:inline-block;direction:ltr;font-weight:700;color:var(--ink)}
+#quick input{direction:ltr;font-size:16px;padding:9px}#quick button{min-height:44px}#quick label{display:flex;flex-direction:column;justify-content:space-between;gap:4px}#quick strong{color:var(--on)}#quick input:focus{outline:2px solid var(--on)}
+#quick select{font-size:16px;min-height:44px}#quick input[readonly]{color:var(--on);font-weight:700;border-style:dashed}#nuHint{margin-top:10px;color:var(--ink)}
+#uc{grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px}
+.unit{min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px}
+.unit header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.unit header b{font-size:19px}.unit header button{width:auto;padding:6px 16px}.unit header button[aria-pressed=true]{color:var(--on);border-color:var(--on)}
+.unit .g{grid-template-columns:repeat(2,minmax(0,1fr))}.unit input{direction:ltr;background:var(--card);font-size:16px;min-height:42px;font-variant-numeric:tabular-nums}
+.unit input[type=range]{direction:ltr;grid-column:1/-1;min-height:28px}
+.unit label{display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.unit small{color:var(--bad)}#fit{width:auto;accent-color:var(--on)}#quick .fitlabel{display:block;font-size:14px}
+</style>
+</head>
+<body><main>
+<h1>محاكي محطة الضخ PS1</h1>
+<button id="th" type="button" style="width:auto"></button>
+<p>اضغط على أي صمام أو خزان أو مضخة لتغيير حالته. الأخضر مفتوح أو يعمل. النموذج تقريبي وليس مرجعاً للتشغيل.</p>
+<section class="w"><svg id="dg" viewBox="0 0 640 500" aria-label="مخطط المحطة"></svg></section>
+<section id="quick">
+<strong>خصائص الخام وأطوال الخطوط</strong>
+<div class="g">
+<label>سيناريو الحرارة<select id="season"><option value="winter">شتاء</option><option value="summer">صيف</option><option value="custom">مخصص</option></select></label>
+<label>طريقة حساب اللزوجة<select id="method"><option value="auto">تلقائية حسب حرارة الخام</option><option value="manual">يدوية عند حرارة الخام</option></select></label></div>
+<p>اختيار الموسم يضبط حرارتي الجو والخام فقط. يمكنك تعديل كل قيمة على حدة.</p>
+<div class="g" id="params"></div>
+<p>يدخل ضغط الوصول في حساب الخط. وصول السماوة نحو 7، ووصول الفاو غير معلوم، لذا بقيت القيمة الافتراضية 2 قابلة للتعديل.</p>
+<details open><summary>قراءات الخروج للمقارنة فقط (kg/cm²)</summary>
+<div class="g" id="observed"><label>خروج السماوة<input type="number" id="exitS" step="any" value="30"></label><label>الهيدر المشترك / خروج الفاو<input type="number" id="exitF" step="any" value="40"></label></div>
+<p>قراءة الهيدر التقريبية 40–41. لا يفرض النموذج هذه القراءات على نتائج المضخات.</p>
+<p id="pressureGap"></p></details>
+<p id="nuHint" role="status"></p>
+<p id="sgHint">أدخل SG بصيغة 0.8855 أو 8855.</p>
+<div class="g"><label>حالة الاختبار التدريبية<button type="button" id="calPreset">سرعات المعايرة للفاو</button></label><label>وجهة الضخ<select id="dest"><option value="s">الخط الاستراتيجي</option><option value="f">ميناء الفاو</option><option value="b">مشترك: الفاو والاستراتيجي</option></select></label></div>
+<button type="button" id="joint">تجربة الضخ المشترك · TP9 عند 78%</button>
+<p>يضبط سرعات TP7 وTP8 وTP9 وحالة التوربينات والسحب وفتحات خطّي التصدير حسب المثال، ويفعّل المعايرة. يحتفظ بخصائص الخام والأطوال وحالة الصمامات في الرسم.</p>
+<label class="fitlabel"><input type="checkbox" id="fit"> معايرة تجريبية للضخ المشترك فقط</label>
+<p>معاملات تقديرية لفقد الاحتكاك في الوضع المشترك فقط، الفاو 0.936 والسماوة 0.881. ضُبطت على حالة واحدة لمقارنة التدفق. الضغط وتوزيع الضخ بين الوحدات غير معتمدين.</p>
+<p>للمقارنة السابقة، يضبط الزران أدناه حرارة الخام على 30°م واللزوجة على الإدخال اليدوي. تبقى درجة API كما أدخلتها.</p>
+<div class="g"><button type="button" id="beforeNu">قبل المعايرة · 10 cSt</button><button type="button" id="afterNu">بعد المعايرة · 18.08 cSt</button></div>
+<p>القيم تقديرية للتدريب. تغيّر اللزوجة يؤثر على الخطين. زر السرعات يغيّر التوربينات والوجهة فقط.</p>
+</section>
+<section><div class="big" id="out"></div><p id="comparison" role="status"></p><p id="al" role="status"></p></section>
+<section><p>يمكن ضبط السرعة قبل تفعيل الوحدة. فعّلها من بطاقتها أو الرسم. أدخل سرعة كل توربين مباشرة بـ RPM أو %؛ القيمتان متزامنتان حسب السرعة المرجعية القابلة للتعديل. السرعات المرجعية ومعاملات النموذج من الملف الأصلي وليست بيانات مصنع معتمدة. ضغط هيدر السحب الفارغ يُحسب من البوسترات.</p><div class="g" id="uc"></div></section>
+<section class="w"><table id="tb"></table><p>السرعة المطلوبة في حقول الإدخال؛ السرعة الحسابية الفعلية في الجدول، وقد تختلف عند تطبيق قيود النموذج.</p></section>
+<section><div class="g">
+
+<label>الاستلام الكلي m³/h<input id="rx" type="number" value="8000"></label>
+<label>عدد الساعات<input id="st" type="number" min="1" max="240" value="1"></label>
+<label>&nbsp;<button id="hr">تقديم الوقت</button></label>
+<label>&nbsp;<button id="bk">إرجاع الوقت</button></label>
+<label>الزمن المحاكى<input id="clk" readonly value="0 ساعة"></label></div></section>
+<section><p>فتحة صمام خط التصدير %، وفتحة صمام تصريف كل مضخة مساعدة (هي التي تحدد تيارها).</p><div class="g" id="sl"></div></section>
+<details open><summary>مستويات الخزانات cm</summary><div class="g" id="lv"></div></details>
+<details id="form"><summary>إعدادات متقدمة للخطوط والكثافة والمضخات والحدود</summary><p>طول خط الفاو 130 كم بحسب تقدير المستخدم. طول خط PS2 = 255 كم كتقدير مبني على المسافة المباشرة بين البصرة والسماوة، وليس قياساً لمسار الأنبوب الفعلي. عدّل القيم عند توفر بيانات هندسية معتمدة.</p><p>معايرة تدريبية بنقطة واحدة: اللزوجة المكافئة 18.08 cSt عند 30°C ضُبطت لتقريب نتيجة النموذج للهدف الذي أدخله المستخدم (8110 m³/h). ليست لزوجة مقاسة أو توصية بتغيير حرارة الخام، وتؤثر في حساب الخطين. لا تستخدم النتائج لتشغيل المحطة.</p><div class="g" id="fg"></div></details>
+<section><p>منحنى المضخات العاملة مع منحنى الخط (kg/cm² مقابل m³/h)</p><div class="w"><svg id="ch" viewBox="0 0 360 200" style="width:100%"></svg></div></section>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const F=[["Ls","طول الخط الاستراتيجي إلى PS2 (كم) — تقديري",255],["Ds","قطر خط السماوة inch",42],["zs","فرق ارتفاع السماوة m",0],["pas","ضغط الوصول للسماوة kg/cm²",7],["Lf","طول خط الفاو (كم) — تقديري",130],["Df","قطر خط الفاو inch",48],["zf","فرق ارتفاع الفاو m",0],["paf","ضغط الوصول للفاو kg/cm²",2],["t","سمك الجدار inch",0.75],["e","الخشونة mm",0.05],["ff","معامل معايرة الاحتكاك",1],["api","API",28],["nu","اللزوجة عند حرارة الخام",18.69],["Tc","حرارة الخام °C",20],["sgm","SG",0.8855],["kwo","قدرة التوربين القديم kW",11000],["kwn","قدرة التوربين الجديد kW",13000],["T","حرارة الجو °C",19],["mx","أقصى ضغط kg/cm²",55],["mn","حد إيقاف ضغط السحب kg/cm²",4]];
+const quickNames={pas:"وصول السماوة PS2 (kg/cm²)",paf:"وصول الفاو (kg/cm²) — افتراضي",Tc:"حرارة الخام (°C)",T:"حرارة الجو (°C)",nu:"اللزوجة عند حرارة الخام (cSt)",sgm:"الكثافة النسبية SG ‏(60/60°F)",api:"درجة الخام (°API)",Lf:"طول خط الفاو (كم)",Ls:"طول خط السماوة PS2 (كم)"};
+const field=([k,l,d])=>`<label>${quickNames[k]||l}<input id="${k}" type="${["sgm","api","nu"].includes(k)?"text":"number"}" inputmode="decimal" step="any" value="${d}"></label>`;
+$("params").innerHTML=Object.keys(quickNames).map(k=>field(F.find(row=>row[0]===k))).join("");
+$("fg").innerHTML=F.filter(([k])=>!quickNames[k]).map(field).join("");
+const TK=["K1","K2","K3","K4","B1","B2","R1","R2","R3","R4"],TIN=[6,7,10,11,56,57,22,23,26,27];
+const BS=[8,12,60,24,28],BD=[14,17,95,30,33];
+const TP=[{n:"TP6",s:[40,41],d:47,q:5450,h:605},{n:"TP7",s:[42,43],d:49,q:5450,h:605},{n:"TP8",s:[44,45],d:51,q:5450,h:605},{n:"TP9",s:["A01","A02"],d:"A03",q:5600,h:700,nw:1},{n:"TP10",s:["B01","B02"],d:"B03",q:5600,h:700,nw:1}];
+const S={lv:[1100,1100,1100,1100,1100,1100,1100,1100,1100,1100]};
+TK.forEach((t,i)=>{S["o"+t]=1;S["i"+t]=i<2});
+BS.forEach((v,i)=>{S["v"+v]=1;S["v"+BD[i]]=1;S["BP"+(i+1)]=[0,1,3].includes(i)});
+TP.forEach((p,i)=>{S["v"+p.s[0]]=1;S["v"+p.s[1]]=0;S["v"+p.d]=1;S[p.n]=i>2});
+["H1","H2","R1","R2","C01","C03","300","F29"].forEach(k=>S["v"+k]=1);
+const rng=(a,l,min,max,v,extra="")=>`<label>${l}: <output>${v}</output>${extra}<input ${a} type="range" min="${min}" max="${max}" value="${v}" aria-label="${l}" oninput="this.parentNode.querySelector('output').value=this.value"></label>`;
+$("lv").innerHTML=TK.map((t,i)=>rng(`data-l="${i}"`,t,0,2000,S.lv[i])).join("");
+$("sl").innerHTML=rng('id="vs"',"صمام 300 (الاستراتيجي) %",0,100,100)+rng('id="vf"',"صمام F29 (الميناء) %",0,100,100)+BS.map((v,i)=>rng(`id="o${i}"`,`BP${i+1} تصريف %`,0,100,100,` <span id="a${i}"></span>`)).join("");
+let V={},hours=0;const past=[];
+$("uc").innerHTML=TP.map(p=>{const n=p.n,r=p.nw?8861:6000,v=S[n]?100:0;
+return `<div class="unit"><header><b dir="ltr">${n}</b><button type="button" id="power${n}" aria-label="تشغيل أو إيقاف ${n}"></button></header>
+<div class="g"><label>السرعة %<input id="s${n}" inputmode="decimal" type="text" value="${v}"></label>
+<label>السرعة RPM<input id="rpm${n}" inputmode="decimal" type="text" value="${v?r:0}"></label>
+<input id="g${n}" type="range" min="0" max="105" step="0.01" value="${v}" aria-label="سرعة ${n}">
+<label>المرجع RPM<input id="r${n}" type="text" inputmode="decimal" value="${r}"></label>
+<label>حد الطرد kg/cm²<input id="p${n}" type="number" step="any" value="55"></label></div>
+<small role="status" id="err${n}"></small></div>`}).join("")+[1,2].map(n=>`<label>ضغط سحب H${n} kg/cm²<input id="h${n}" type="number" step="0.1" placeholder="تلقائي"><input data-for="h${n}" type="range" min="0" max="16" step="0.1" value="10" aria-label="ضغط سحب H${n}"></label>`).join("");
+function parseEntry(x){
+ const v=String(x).trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/٬/g,"").replace(/[٫,،]/g,".");
+ return /^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(v)?Number(v):NaN
+}
+const num=(id,d)=>{const x=parseEntry($(id).value);return Number.isFinite(x)?x:d};
+const hd=(h,Q,bs)=>num("h"+h,suction(Q,bs));
+const ps=(p,Q,bs)=>Math.max(0,...[1,2].filter(h=>S["v"+p.s[h-1]]&&S["vH"+h]).map(h=>hd(h,Q,bs)));
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const rated=p=>num("r"+p.n,0)>0?num("r"+p.n,0):0;
+const speedMode={},speedErrors={};
+const spd=p=>speedMode[p.n]==="pct"?num("s"+p.n,0)/100:num("rpm"+p.n,0)/rated(p);
+function syncSpeed(p,source){
+ const n=p.n,r=rated(p),pct=$("s"+n),rpm=$("rpm"+n),g=$("g"+n);
+ if(source===g.id)pct.value=g.value;
+ if(source===g.id||source===pct.id)speedMode[n]="pct";
+ if(source===rpm.id)speedMode[n]="rpm";
+ const byPct=speedMode[n]==="pct",v=num((byPct?"s":"rpm")+n,NaN),ratio=byPct?v/100:v/r;
+ const msg=!(r>0)?"أدخل سرعة مرجعية موجبة.":!Number.isFinite(v)||v<0||ratio>1.0500000001?"أدخل سرعة بين صفر و105% من المرجع.":"";
+ $("err"+n).textContent=msg; speedErrors[n]=!!msg;
+ if(msg){(byPct?rpm:pct).value="";return}
+ if(byPct)rpm.value=+(ratio*r).toFixed(6);else pct.value=+(ratio*100).toFixed(5);
+ g.value=ratio*100
+}
+function powerLabel(p){const b=$("power"+p.n);b.textContent=S[p.n]?"مفعّل":"متوقف";b.setAttribute("aria-pressed",String(!!S[p.n]))}
+TP.forEach(p=>{$("power"+p.n).onclick=()=>{S[p.n]=!S[p.n];draw()}});
+const lim=(p,P)=>clamp((Math.min(V.mx,num("p"+p.n,V.mx))-P)/.5,0,1);
+// Sample data, DOI via PMC10777417. Linear interpolation within the measured range only.
+const sample=[[5,31.85],[15,21.9],[25,15.48],[35,13.5],[45,11.4]];
+function estimateNu(t){
+ if(!Number.isFinite(t)||t<5||t>45)return NaN;
+ for(let i=1;i<sample.length;i++){
+  const [a,x]=sample[i-1],[b,y]=sample[i];
+  if(t<=b)return +(x+(t-a)*(y-x)/(b-a)).toFixed(2);
+ }
+}
+function syncOil(){
+ const auto=$("method").value!=="manual",field=$("nu");
+ field.readOnly=auto;
+ if(auto){
+  const value=estimateNu(num("Tc",NaN));
+  field.value=Number.isFinite(value)?value:"";
+  $("nuHint").textContent=Number.isFinite(value)?"تقدير خطي من عينة مرجعية بدرجة 28.1 API بين 5 و45°م. لا تُستنتج اللزوجة من SG أو API.":"الحساب التلقائي متاح من 5 إلى 45°م. خارج هذا النطاق اختر الإدخال اليدوي وأدخل لزوجة عند حرارة الخام المحددة.";
+ }else $("nuHint").textContent="اللزوجة اليدوية ثابتة حتى تعدّلها. عند تغيير حرارة الخام تحقّق من ملاءمة القيمة المدخلة.";
+}
+let gravityInput="sgm";
+function read(){
+ syncOil();
+ F.forEach(([k,,d])=>V[k]=num(k,d));
+ const fromSG=gravityInput==="sgm",v=num(gravityInput,NaN);
+ const compact=fromSG&&Number.isInteger(v)&&v>=1000&&v<=9999;
+ const sg=fromSG?(compact?v/10000:v):141.5/(v+131.5);
+ const ok=Number.isFinite(sg)&&sg>=0.5&&sg<=1.5;
+ V.sgm=ok?sg:NaN;
+ V.api=ok?(fromSG?141.5/sg-131.5:v):NaN;
+ if(fromSG)$("api").value=ok?V.api.toFixed(4):"";
+ else $("sgm").value=ok?sg.toFixed(6):"";
+ $("sgHint").textContent=ok?"SG "+sg.toFixed(4)+" عند 60/60°F ≈ "+V.api.toFixed(2)+"° API. اكتب 8855 أو 0.8855. تأكد من مرجع الحرارة في تقرير المختبر.":"تحقق من SG أو API. أدخل الكثافة النسبية مثل 0.8855 أو 8855، من دون وحدة.";
+ V.sg=V.sgm-.00065*(V.Tc-15.6);
+ V.nuT=num("nu",NaN);V.s=$("dest").value
+}
+const bar=m=>m*V.sg/10,f=(x,d=0)=>x.toLocaleString("en-US",{maximumFractionDigits:d});
+function lineP(k,Q){const D=Math.max(.1,(V["D"+k]-2*V.t)*.0254),u=Q/3600/(Math.PI*D*D/4),Re=u*D/(Math.max(.1,V.nuT)*1e-6);
+const fr=Re<1?0:Re<2300?64/Re:.25/Math.log10(V.e/1000/(3.7*D)+5.74/Re**.9)**2;const o=Math.max(1,num("v"+k,100));return V["pa"+k]+bar(5*((100/o)**2-1)*u*u/19.62+V["z"+k]+V.ff*(V.s==="b"&&$("fit").checked?(k==="s" ? 0.881 : 0.936):1)*fr*V["L"+k]*1000/D*u*u/19.62)}
+const lines=()=>(V.s=="b"?["s","f"]:[V.s]).filter(k=>num("v"+k,100)>0&&S["v"+(k=="s"?"300":"F29")]);
+const route=(p,k)=>!!S["v"+(p.nw?(k==="s"?"C01":"C03"):(k==="s"?"R1":"R2"))];
+const routes=p=>lines().filter(k=>route(p,k));
+function network(us){
+ // Each pump bank has its own discharge manifold. Merge only through a shared open destination.
+ const banks=[us.filter(p=>!p.nw),us.filter(p=>p.nw)].filter(a=>a.length)
+  .map(ps=>({ps,ls:routes(ps[0])})).filter(c=>c.ls.length);
+ if(banks.length===2&&banks[0].ls.some(k=>banks[1].ls.includes(k)))
+  return [{ps:[...banks[0].ps,...banks[1].ps],ls:[...new Set(banks.flatMap(c=>c.ls))]}];
+ return banks;
+}
+function lineQ(k,P){
+ if(P<=lineP(k,0))return 0;
+ let lo=0,hi=45000;for(let i=0;i<22;i++){const m=(lo+hi)/2;lineP(k,m)>P?hi=m:lo=m}
+ return (lo+hi)/2;
+}
+function sys(Q,ls){
+ if(!ls.length)return 0;
+ if(ls.length===1)return lineP(ls[0],Q);
+ let lo=Math.min(...ls.map(k=>lineP(k,0))),hi=Math.max(...ls.map(k=>lineP(k,Q)));
+ for(let i=0;i<22;i++){const P=(lo+hi)/2;ls.reduce((a,k)=>a+lineQ(k,P),0)>Q?hi=P:lo=P}return (lo+hi)/2;
+}
+const PAIR=[[0,1],[2,3],[4,5],[6,7],[8,9]];
+const src=b=>PAIR[b].filter(i=>S["o"+TK[i]]&&S.lv[i]>80);
+const bRun=()=>[0,1,2,3,4].filter(b=>S["BP"+(b+1)]&&S["v"+BS[b]]&&S["v"+BD[b]]&&src(b).length&&num("o"+b,100)>0);
+const qb=(b,Hc)=>{const o=num("o"+b,100);if(o<1)return 0;const h0=Math.max(...src(b).map(i=>S.lv[i]/100))+115;return 7100*Math.sqrt(Math.max(0,h0-Hc)/(35+8*((100/o)**2-1)))};
+function headC(Q,bs){if(!bs.length)return 0;let lo=-500,hi=Math.max(...bs.flatMap(b=>src(b).map(i=>S.lv[i]/100+115)));for(let i=0;i<28;i++){const m=(lo+hi)/2;bs.reduce((a,b)=>a+qb(b,m),0)>Q?lo=m:hi=m}return lo}
+function suction(Q,bs){return bs.length?Math.max(0,bar(headC(Q,bs))):0}
+function flows(Q,bs){const H=headC(Q,bs),q=bs.map(b=>qb(b,H)),t=q.reduce((a,x)=>a+x,0);return q.map(x=>t?x*Q/t:0)}
+const ready=p=>!!((S["v"+p.s[0]]&&S.vH1||S["v"+p.s[1]]&&S.vH2)&&S["v"+p.d]&&routes(p).length);
+function qp(p,H,r){if(r<=0)return 0;const h0=p.h*1.18,a=(h0-p.h)/p.q**2;return Math.sqrt(Math.max(0,h0*r*r-Math.max(0,H))/a)}
+const uq=(p,P,Ps,k)=>qp(p,(P-Ps)*10/V.sg,k*spd(p))*lim(p,P);
+const avail=p=>Math.max(0,(p.nw?V.kwn:V.kwo)*Math.min(1.1,1-.007*(V.T-15)));
+function at(us,bs,k){
+ const components=network(us),empty={Q:0,P:0,u:[],k,branches:{s:0,f:0},components:[]};
+ if(!components.length||!bs.length||k<=0)return empty;
+ function evaluate(total){
+  const auto=suction(total,bs),pS=p=>Math.max(0,...[1,2].filter(h=>S["v"+p.s[h-1]]&&S["vH"+h]).map(h=>num("h"+h,auto)));
+  return components.map(c=>{
+   const inP=c.ps.map(pS);
+   const demand=P=>c.ls.reduce((a,l)=>a+lineQ(l,P),0);
+   const supply=P=>c.ps.reduce((a,p,i)=>a+uq(p,P,inP[i],k),0);
+   let lo=Math.max(0,Math.min(...c.ls.map(l=>lineP(l,0)))),hi=Math.max(lo,V.mx);
+   if(supply(lo)>0&&hi>lo)for(let i=0;i<26;i++){const m=(lo+hi)/2;supply(m)>demand(m)?lo=m:hi=m}
+   const P=(lo+hi)/2,raw=c.ps.map((p,i)=>uq(p,P,inP[i],k)),ds=c.ls.map(l=>lineQ(l,P));
+   const qSum=raw.reduce((a,v)=>a+v,0),dSum=ds.reduce((a,v)=>a+v,0),Q=Math.min(qSum,dSum);
+   const u=c.ps.map((p,i)=>{const q=qSum?raw[i]*Q/qSum:0,Ps=inP[i],H=Math.max(0,(P-Ps)*10/V.sg),r=k*spd(p);
+    return {p,q,Ps,r,P,kw:q/3600*H*V.sg*9.81/.83}});
+   const branches=Object.fromEntries(c.ls.map((l,i)=>[l,dSum?ds[i]*Q/dSum:0]));
+   return {...c,Q,P,u,branches};
+  });
+ }
+ let lo=0,hi=45000;
+ for(let i=0;i<26;i++){const m=(lo+hi)/2;evaluate(m).reduce((a,c)=>a+c.Q,0)>m?lo=m:hi=m}
+ const cs=evaluate((lo+hi)/2),u=cs.flatMap(c=>c.u),branches={s:0,f:0};
+ cs.forEach(c=>c.ls.forEach(l=>branches[l]+=c.branches[l]));
+ return {Q:branches.s+branches.f,P:Math.max(0,...cs.filter(c=>c.Q>1e-3).map(c=>c.P)),u,k,branches,components:cs};
+}
+function solve(us){
+ const bs=bRun(),tr=[],idle=us.filter(p=>spd(p)<=0);
+ us=us.filter(p=>spd(p)>0);
+ if(!bs.length){const o=at([],bs,0);return {...o,tr,idle,why:"لا يوجد مصدر سحب في النموذج"}}
+ // A static low-suction condition is distinct from one caused by calculated flow.
+ us=us.filter(p=>{if(ps(p,0,bs)<V.mn){tr.push(p);return false}return true});
+ let o=at(us,bs,1);
+ const ok=x=>x.P<=V.mx+.001&&x.u.every(u=>u.Ps>=V.mn-1e-6&&u.kw<=avail(u.p)+.001);
+ if(us.length&&!ok(o)){
+  const why=o.u.some(u=>u.Ps<V.mn)?"قيد ضغط السحب":o.P>V.mx?"قيد الضغط":"قيد القدرة";
+  let lo=0,hi=1,best=at(us,bs,0);
+  for(let i=0;i<19;i++){const m=(lo+hi)/2,c=at(us,bs,m);if(ok(c)){lo=m;best=c}else hi=m}
+  o=best;o.why=why;
+ }
+ return {...o,tr,idle};
+}
+const amps=q=>105+.0085*q;
+const C=on=>on?"var(--on)":"var(--bad)";
+const ln=(d,on)=>`<path d="${d}" fill="none" stroke="${on?"var(--oil)":"var(--line)"}" stroke-width="${on?3:2}"/>`;
+const hit=(k,label)=>`data-k="${k}" tabindex="0" role="button" aria-pressed="${!!S[k]}" aria-label="${label}"`;
+const valve=(k,x,y,l)=>`<g ${hit(k,"صمام "+l)}><rect x="${x-13}" y="${y-8}" width="26" height="16" rx="3" fill="var(--card)" stroke="${C(S[k])}" stroke-width="3"/><text x="${x}" y="${y+4}">${l}</text></g>`;
+const pump=(k,x,y,run)=>`<g ${hit(k,"تشغيل أو إيقاف "+k)}><circle cx="${x}" cy="${y}" r="19" fill="var(--card)" stroke="${run?"var(--on)":S[k]?"var(--oil)":"var(--line)"}" stroke-width="4"/><text x="${x}" y="${y+4}">${k}</text></g>`;
+function diagram(o){const bs=bRun(),ids=o.u.filter(u=>u.q>1).map(u=>u.p.n),flow=o.Q>1;let s="";
+PAIR.forEach((pr,b)=>{const x=64+b*128,on=flow&&bs.includes(b);
+pr.forEach((i,j)=>{const tx=x+(j?30:-30),t=TK[i],l=Math.min(2000,S.lv[i])/2000*46,use=on&&src(b).includes(i);
+s+=valve("i"+t,tx,14,TIN[i])+ln(`M${tx} 22V30`,S["i"+t])+`<rect x="${tx-24}" y="30" width="48" height="46" fill="var(--bg)" stroke="var(--line)"/><rect x="${tx-24}" y="${76-l}" width="48" height="${l}" fill="var(--oil)" opacity=".35"/><text x="${tx}" y="48">${t}</text><text x="${tx}" y="66">${S.lv[i]}</text>`+ln(`M${tx} 76V98H${x}`,use)+valve("o"+t,tx,87,t[0]=="B"?58+j:"خ")});
+s+=ln(`M${x} 98V205`,on)+valve("v"+BS[b],x,116,BS[b])+pump("BP"+(b+1),x,149,on)+valve("v"+BD[b],x,186,BD[b])});
+const h1=flow&&S.vH1,h2=flow&&S.vH2;
+s+=ln("M40 205H600",flow&&bs.length)+ln("M40 205V232H600",h1)+valve("vH1",40,219,"H1")+ln("M600 205V262H30",h2)+valve("vH2",600,219,"H2")+`<text x="60" y="228">H1 42"</text><text x="560" y="274">H2 42"</text>`;
+TP.forEach((p,i)=>{const x=80+i*120,on=ids.includes(p.n);
+s+=ln(`M${x-20} 232V300L${x} 318`,on&&S["v"+p.s[0]]&&S.vH1)+ln(`M${x+20} 262V300L${x} 318`,on&&S["v"+p.s[1]]&&S.vH2)+valve("v"+p.s[0],x-20,290,p.s[0])+valve("v"+p.s[1],x+20,290,p.s[1])+ln(`M${x} 318V${p.nw?410:400}`,on)+pump(p.n,x,338,on)+valve("v"+p.d,x,378,p.d)});
+const old=o.u.some(u=>!u.p.nw&&u.q>1),nw=o.u.some(u=>u.p.nw&&u.q>1),st=V.s!="f",fa=V.s!="s";
+s+=ln("M80 400H320",old)+ln("M440 410H560",nw)+ln("M160 400V452H320",old&&o.branches.s>1&&S.vR1)+ln("M270 400V475H380",old&&o.branches.f>1&&S.vR2)+ln("M470 410V452H320",nw&&o.branches.s>1&&S.vC01)+ln("M540 410V475H380",nw&&o.branches.f>1&&S.vC03)+valve("vR1",160,428,"R1")+valve("vR2",270,428,"F21")+valve("vC01",470,432,"C01")+valve("vC03",540,432,"C03")+ln("M320 452V499",o.branches.s>1)+ln("M380 475V499",o.branches.f>1)+valve("v300",320,488,"300")+valve("vF29",380,488,"F29")+`<text x="280" y="492">إلى PS2</text><text x="425" y="492">إلى الفاو</text>`;
+$("dg").innerHTML=s}
+function chart(o){const X=Math.max(12000,o.Q*1.5),Y=Math.max(80,V.mx*1.15),x=q=>28+q/X*325,y=p=>185-p/Y*175;
+const path=(pts,c)=>`<path d="${pts.filter(a=>a[1]>=0&&a[1]<=Y).map((a,i)=>(i?"L":"M")+x(a[0])+" "+y(a[1])).join("")}" fill="none" stroke="${c}" stroke-width="2"/>`;
+const Qs=[...Array(33)].map((_,i)=>X*i/32);
+let s=path([[0,V.mx],[X,V.mx]],"var(--bad)");
+o.components.forEach((c,i)=>{const col=i?"var(--on)":"var(--ink)";
+ s+=path(Qs.map(q=>[q,sys(q,c.ls)]),col);
+ const pts=[];for(let P=0;P<=Y;P+=2)pts.push([c.u.reduce((a,u)=>a+uq(u.p,P,u.Ps,o.k),0),P]);
+ s+=path(pts,"var(--oil)")+`<circle cx="${x(c.Q)}" cy="${y(c.P)}" r="5" fill="var(--on)"/>`;
+});
+[.25,.5,.75].forEach(k=>{s+=`<text x="12" y="${y(Y*k)}">${f(Y*k)}</text><text x="${x(X*k)}" y="198">${f(X*k)}</text>`});$("ch").innerHTML=s}
+function validModel(){return !TP.some(p=>S[p.n]&&speedErrors[p.n])&&Object.keys(quickNames).every(k=>$(k).value!==""&&Number.isFinite(num(k,NaN)))&&V.api> -131.5&&V.sgm>=0&&V.sg>0&&Number.isFinite(V.sg)&&V.nuT>0&&Number.isFinite(V.nuT)&&V.mx>0&&V.mn>=0&&V.mn<=V.mx&&V.t>=0&&V.e>=0&&V.ff>=0&&V.nu>0&&V.kwo>=0&&V.kwn>=0&&["s","f"].every(k=>V["D"+k]>2*V.t&&V["L"+k]>0&&V["pa"+k]>=0)&&[1,2].every(h=> $("h"+h).value===""||num("h"+h,-1)>=0)&&TP.every(p=>num("p"+p.n,-1)>0)}
+function draw(){TP.forEach(powerLabel);read();
+$("comparison").textContent="";
+const exitS=num("exitS",NaN),exitF=num("exitF",NaN);
+$("pressureGap").textContent=Number.isFinite(exitS)&&Number.isFinite(exitF)&&$("pas").value!==""?"فرق ضغط الهيدر عن خروج السماوة "+f(exitF-exitS,1)+"، وفرق الخروج عن وصول PS2 نحو "+f(exitS-V.pas,1)+" kg/cm².":"";
+if(!validModel()){BS.forEach((_,i)=>$("a"+i).textContent="—");$("out").textContent="لا توجد نتائج صالحة";$("tb").innerHTML="";$("ch").innerHTML="";diagram({Q:0,u:[],branches:{s:0,f:0}});$("al").textContent="تحقق من السرعات وقيم النموذج: أقطار، أطوال، كثافة، لزوجة، ضغوط وحدود موجبة وصالحة.";return}const sel=TP.filter(p=>S[p.n]),us=sel.filter(ready),o=solve(us),bs=bRun(),qs=bs.length?flows(o.Q,bs):[],A=qs.length?Math.max(...qs.map(amps)):0;
+[0,1,2,3,4].forEach(b=>{const j=bs.indexOf(b);$("a"+b).textContent=j<0?"0 A، 0 m³/h، 0 kg/cm²":f(amps(qs[j]))+" A، "+f(qs[j])+" m³/h، "+f(suction(o.Q,bs),1)+" kg/cm²"});
+diagram(o);chart(o);
+if(V.s==="b")$("comparison").textContent="مقارنة بالحالة المشتركة المسجّلة (م³/ساعة) — الفاو "+f(o.branches.f)+" مقابل 7,900، السماوة "+f(o.branches.s)+" مقابل 3,500، المجموع "+f(o.Q)+" مقابل 11,400. الأرقام المرجعية ثابتة للمقارنة فقط."+(o.Q>0&&Number.isFinite(exitF)?" ضغط الطرد المحسوب "+f(o.P,2)+" مقابل قراءة الهيدر "+f(exitF,1)+" kg/cm².":"");
+$("out").innerHTML=[["تدفق المحطة m³/h",f(o.Q)],["إجمالي برميل/ساعة",f(o.Q*6.28981077)],["إجمالي برميل/يوم (24 ساعة)",f(o.Q*6.28981077*24)],...["s","f"].map(k=>[k=="s"?"إلى الاستراتيجي m³/h":"إلى الفاو m³/h",f(o.branches[k])]),["إلى الفاو برميل/ساعة",f(o.branches.f*6.28981077)],["هيدر H1 kg/cm²",f(S.vH1?hd(1,o.Q,bs):0,1)],["هيدر H2 kg/cm²",f(S.vH2?hd(2,o.Q,bs):0,1)],["ضغط الطرد kg/cm²",f(o.u.length?Math.max(...o.u.map(u=>outP(u,o))):0,1)],["SG المرجعية",V.sgm.toFixed(4)],["SG تقديرية عند حرارة الضخ",V.sg.toFixed(4)],["اللزوجة cSt",f(V.nuT,2)],["قدرة التوربين الجديد المتاحة kW",f(avail(TP[4]))],["أعلى تيار مضخة مساعدة A",f(A)]].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join("");
+$("tb").innerHTML="<tr><th>الوحدة</th><th>الحالة</th><th>السرعة %</th><th>rpm</th><th>سحب</th><th>طرد</th><th>m³/h</th><th>kW</th></tr>"+TP.map(p=>{const u=o.u.find(u=>u.p==p),m=num("r"+p.n,0),st=u?(u.q>1?"تضخ":"بلا تدفق"):!S[p.n]?"متوقفة":o.tr.includes(p)?"فصل: ضغط سحب":o.idle.includes(p)?"سرعة صفرية":!bs.length?"بلا مصدر سحب":!ready(p)?"مسار مغلق":"بلا تدفق";
+const c=u?[f(u.r*100,1),m?f(u.r*m):"-",f(u.Ps,1),f(outP(u,o),1),f(u.q),f(u.kw)]:[0,m?0:"-",0,0,0,0];return`<tr><td>${p.n}</td><td>${st}</td>${c.map(x=>`<td>${x}</td>`).join("")}</tr>`}).join("");
+const w=[];
+[1,2,3,4,5].forEach(i=>{if(S["BP"+i]&&!bs.includes(i-1))w.push(`BP${i} بلا مسار أو خزان صالح.`)});
+if(sel.length&&!bs.length)w.push("لا توجد مضخة مساعدة عاملة.");
+if(o.tr.length)w.push("ضغط السحب دون الحد، فصلت: "+o.tr.map(p=>p.n).join("، ")+".");
+if(o.why)w.push("الحساب مقيد بسبب "+o.why+".");
+if(o.P>V.mx+.1)w.push("الضغط فوق الحد حتى بأدنى سرعة.");
+qs.forEach((q,j)=>{const n="BP"+(bs[j]+1);if(q<2200)w.push(n+" دون 2200 m³/h (تنبيه محاكاة).");if(q>7100)w.push(n+" فوق 7100 m³/h.");if(amps(q)>190)w.push(n+" التيار فوق 190 A.")});
+o.u.forEach(u=>{if(u.q<=1&&outP(u,o)>Math.min(V.mx,num("p"+u.p.n,V.mx)))w.push(u.p.n+": ضغط الإغلاق الحسابي يتجاوز الحد المدخل؛ لا توجد نقطة تشغيل مقبولة.");if(u.q<=1)w.push(u.p.n+": لا توجد نقطة تدفق موجبة ضمن حدود النموذج.");else if(u.q<.4*u.p.q)w.push(u.p.n+" قرب الحد الأدنى للتدفق.")});
+for(const k of (V.s==="b"?["s","f"]:[V.s])){
+ const name=k==="f"?"الفاو":"الاستراتيجي";
+ if(!lines().includes(k))w.push(name+": خط الوجهة مغلق في المخطط.");
+ else if(!sel.some(p=>ready(p)&&route(p,k)))w.push(name+": لا يوجد توربين متصل بالوجهة.");
+ else if(o.branches[k]<1)w.push(name+": لا توجد نقطة تدفق ضمن حدود النموذج.");
+}
+if(o.components.length>1)w.push("الوجهتان على مجمعي طرد مستقلين؛ لكل منهما نقطة حساب منفصلة.");
+TP.forEach(p=>{if(!rated(p))w.push(p.n+": السرعة المرجعية RPM غير صالحة.");});
+if(!sel.length)w.push("لا يوجد توربين مشغل.");
+const drawT=draws(o,bs);
+TK.forEach((t,i)=>{const L=S.lv[i];if(L>=1900)w.push(t+" LAHH.");else if(L>=1800)w.push(t+" LAH.");else if(L<=80)w.push(t+" LALL.");else if(L<=120)w.push(t+" LAL.");if(drawT[i]>4000)w.push(t+" السحب فوق 4000 m³/h.")});
+$("al").textContent=w.join(" ")}
+const outP=(u,o)=>u.q>1?u.P:u.Ps+bar(u.p.h*1.18*u.r*u.r);
+function draws(o,bs){const d=Array(10).fill(0);const q=flows(o.Q,bs);bs.forEach((b,j)=>{const t=src(b);t.forEach(i=>d[i]+=q[j]/t.length)});return d}
+function move(dir){read();if(!validModel()){draw();return}const n=Math.round(Math.min(240,Math.max(1,num("st",1))));
+for(let j=0;j<n;j++){let lv;if(dir<0){if(!past.length)break;lv=past.pop()}else{const d=draws(solve(TP.filter(p=>S[p.n]&&ready(p))),bRun()),ins=TK.filter(t=>S["i"+t]).length,rx=num("rx",0);if(dir>0)past.push([...S.lv]);lv=S.lv.map((L,i)=>Math.round(Math.max(0,Math.min(2000,L+dir*((S["i"+TK[i]]?rx/ins:0)-d[i])/43))))}S.lv=lv;hours+=dir}
+S.lv.forEach((L,i)=>{const e=document.querySelector(`[data-l="${i}"]`);e.value=L;e.parentNode.querySelector("output").value=L});$("clk").value=hours+" ساعة";draw()}
+$("hr").onclick=()=>move(1);$("bk").onclick=()=>move(-1);$("uc").oninput=e=>{const t=e.target,p=TP.find(p=>["s","g","rpm","r"].some(prefix=>t.id===prefix+p.n));
+ if(p)syncSpeed(p,t.id);else if(t.dataset.for)$(t.dataset.for).value=t.value;else{const g=document.querySelector(`[data-for="${t.id}"]`);if(g&&t.value!=="")g.value=t.value}
+ draw()};$("sl").oninput=draw;
+const tog=e=>{const g=e.target.closest("[data-k]");if(!g)return;const k=g.dataset.k;S[k]=!S[k];draw();document.querySelector(`[data-k="${k}"]`).focus({preventScroll:true})};
+$("dg").onclick=tog;$("dg").onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();tog(e)}};
+$("lv").oninput=e=>{S.lv[e.target.dataset.l]=Math.max(0,Math.min(2000,+e.target.value||0));draw()};
+$("fit").onchange=draw;
+$("joint").onclick=()=>{
+ const speeds={TP7:3920,TP8:3900,TP9:78};
+ TP.forEach(p=>{const n=p.n;S[n]=n in speeds;const id=(n==="TP9"?"s":"rpm")+n;$(id).value=speeds[n]??0;syncSpeed(p,id)});
+ for(const [id,v] of Object.entries({h1:8.8,h2:9,vs:24,vf:100})){
+ const input=$(id);input.value=v;
+ if(id.startsWith("h"))document.querySelector(`[data-for="${id}"]`).value=v;
+ else input.parentNode.querySelector("output").value=v
+ }
+ $("dest").value="b";$("fit").checked=true;draw()
+};
+$("calPreset").onclick=()=>{const rpm={TP7:3950,TP8:3950,TP9:6885};TP.forEach(p=>{S[p.n]=Object.prototype.hasOwnProperty.call(rpm,p.n);$("rpm"+p.n).value=rpm[p.n]??0;syncSpeed(p,"rpm"+p.n)});$("dest").value="f";draw()};
+TP.forEach(p=>syncSpeed(p,"rpm"+p.n));$("params").oninput=e=>{if(["api","sgm"].includes(e.target.id))gravityInput=e.target.id;if(e.target.id==="Tc"||e.target.id==="T")$("season").value="custom";draw()};
+$("season").onchange=()=>{
+ const values={winter:[19,20],summer:[40,35]}[$("season").value];
+ if(values){$("T").value=values[0];$("Tc").value=values[1]}
+ draw()
+};
+let savedManual="";
+$("method").onchange=()=>{
+ if($("method").value==="manual"&&savedManual!=="")$("nu").value=savedManual;
+ if($("method").value==="auto")savedManual=$("nu").value;
+ draw()
+};
+function compareNu(n){$("season").value="custom";$("Tc").value=30;$("method").value="manual";$("nu").value=n;draw()}
+$("beforeNu").onclick=()=>compareNu(10);
+$("afterNu").onclick=()=>compareNu(18.08);
+$("observed").oninput=draw;$("form").oninput=draw;$("dest").onchange=draw;draw();
+const root=document.documentElement,mq=matchMedia("(prefers-color-scheme: dark)");
+const dark=()=>root.dataset.theme?root.dataset.theme=="dark":mq.matches;
+const label=()=>$("th").textContent=dark()?"☀️ الوضع الفاتح":"🌙 الوضع الغامق";
+try{const t=localStorage.getItem("ps1-theme");if(t)root.dataset.theme=t}catch(e){}
+$("th").onclick=()=>{const t=dark()?"light":"dark";root.dataset.theme=t;try{localStorage.setItem("ps1-theme",t)}catch(e){}label()};
+label();
+</script>
+</body></html>

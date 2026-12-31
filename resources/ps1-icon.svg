@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
+  <defs>
+    <radialGradient id="bg" cx="65%" cy="35%" r="75%">
+      <stop offset="0" stop-color="#174882"/>
+      <stop offset="0.58" stop-color="#0b254b"/>
+      <stop offset="1" stop-color="#071324"/>
+    </radialGradient>
+    <linearGradient id="pipe" x1="0" y1="1" x2="1" y2="0" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#66e6d1"/>
+      <stop offset="1" stop-color="#6abaff"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+  <g id="mark" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- A stylized pump, its inlet and outlet; not a technical schematic. -->
+    <path d="M292 432 H365 M715 432 H788" stroke="url(#pipe)" stroke-width="37"/>
+    <path d="M297 399 V465 M783 399 V465" stroke="#73caff" stroke-width="17"/>
+    <circle cx="540" cy="432" r="171" fill="#0b2446" stroke="url(#pipe)" stroke-width="30"/>
+    <path d="M540 295 C576 346 622 392 622 440 C622 493 585 531 540 531 C495 531 458 493 458 440 C458 392 504 346 540 295 Z" fill="#77e7df"/>
+    <path d="M487 445 C488 475 506 494 532 499" stroke="#ffffff" stroke-opacity=".78" stroke-width="14"/>
+    <path d="M366 432 H390 M690 432 H714" stroke="#d5f7ff" stroke-width="8"/>
+    <!-- The short app name is drawn as scalable letterforms. -->
+    <g stroke="#f0f8ff" stroke-width="29">
+      <path d="M361 741 V635 H411 Q458 635 458 674 Q458 704 411 704 H361"/>
+      <path d="M578 646 Q557 632 532 633 Q489 634 489 662 Q489 682 531 693 Q578 705 578 726 Q575 752 531 752 Q504 752 481 737"/>
+      <path d="M621 657 L661 635 V750 M626 750 H696"/>
+    </g>
+  </g>
+</svg>
