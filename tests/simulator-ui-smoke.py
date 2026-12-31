@@ -20,8 +20,8 @@ def route_local(route):
 with sync_playwright() as pw:
  executable = os.environ.get('PS1_CHROME') or shutil.which('google-chrome')
  browser=pw.chromium.launch(executable_path=executable,headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
- ctx=browser.new_context(viewport={'width':412,'height':892}, locale='ar-IQ',service_workers='block',is_mobile=True,has_touch=True)
- ctx.route('**/*',route_local)
+ ctx=browser.new_context(viewport={'width':412,'height':892}, locale='ar-IQ',service_workers='allow',is_mobile=True,has_touch=True)
+  # Playwright's service_workers='block' injects a script into every frame,\n # which itself throws when reading Navigator.serviceWorker in our opaque sandbox.\n # Keep normal browser semantics; the test route rejects every external request.\n ctx.route('**/*',route_local)
  page=ctx.new_page()
  errors=[]
  page.on('pageerror',lambda e:errors.append(str(e)))
